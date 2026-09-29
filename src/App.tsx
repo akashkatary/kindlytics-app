@@ -11,11 +11,11 @@ import { InvitePeersModal } from './components/assessment/InvitePeersModal';
 import { CompletionView } from './components/assessment/CompletionView';
 import { ExecutiveReport } from './components/report/ExecutiveReport';
 import { AdminDashboard } from './components/admin/AdminDashboard';
-import { AdminReportsHub } from './components/admin/AdminReportsHub';
+import { AssessmentsAndReports } from './components/admin/AssessmentsAndReports';
 import { UserManagement } from './components/admin/UserManagement';
-import { AssessmentManagement } from './components/admin/AssessmentManagement';
 import { QuestionBank } from './components/admin/QuestionBank';
 import { WeightingsConfig } from './components/admin/WeightingsConfig';
+import { ArrowLeft } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { currentUser, assignments, assessments, completeAssessment } = useApp();
@@ -58,13 +58,13 @@ const AppContent: React.FC = () => {
     setCurrentTab('completion');
   };
 
-  // Helper to view report (Admin only)
+  // Helper to view report (Unified Assessments & Reports for Admin, Report Viewer for User)
   const handleViewReport = (assessmentId: string) => {
     setActiveReportAssessmentId(assessmentId);
     if (currentUser?.systemRole === 'ADMIN') {
-      setCurrentTab('admin-reports');
+      setCurrentTab('admin-assessments');
     } else {
-      setCurrentTab('home');
+      setCurrentTab('user-report');
     }
   };
 
@@ -116,15 +116,6 @@ const AppContent: React.FC = () => {
           />
         )}
 
-        {/* Admin Reports Hub (Accessible to Admin) */}
-        {(currentTab === 'admin-reports' || (currentTab === 'report' && currentUser.systemRole === 'ADMIN')) && (
-          <AdminReportsHub
-            selectedAssessmentId={activeReportAssessmentId}
-            onSelectAssessment={asmId => setActiveReportAssessmentId(asmId)}
-            onNavigateToAssessments={() => setCurrentTab('admin-assessments')}
-          />
-        )}
-
         {/* User Tabs */}
         {currentTab === 'home' && (
           <UserHome
@@ -142,6 +133,22 @@ const AppContent: React.FC = () => {
           />
         )}
 
+        {currentTab === 'user-report' && activeReportAssessmentId && (
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-4">
+            <button
+              onClick={() => setCurrentTab('assessments')}
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 text-xs font-medium transition shadow-2xs"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Assessments</span>
+            </button>
+            <ExecutiveReport
+              assessmentId={activeReportAssessmentId}
+              onBack={() => setCurrentTab('assessments')}
+            />
+          </div>
+        )}
+
         {currentTab === 'profile' && <UserProfile />}
 
         {/* Admin Tabs */}
@@ -149,11 +156,17 @@ const AppContent: React.FC = () => {
           <AdminDashboard onNavigate={tab => setCurrentTab(tab)} />
         )}
 
-        {currentTab === 'admin-users' && <UserManagement />}
-
-        {currentTab === 'admin-assessments' && (
-          <AssessmentManagement onViewReport={handleViewReport} />
+        {/* Unified Admin Assessments & Reports Hub */}
+        {(currentTab === 'admin-assessments' || currentTab === 'admin-reports' || (currentTab === 'report' && currentUser.systemRole === 'ADMIN')) && (
+          <AssessmentsAndReports
+            initialTab={currentTab === 'admin-reports' ? 'reports' : 'assessments'}
+            selectedAssessmentId={activeReportAssessmentId}
+            onSelectAssessment={asmId => setActiveReportAssessmentId(asmId)}
+            onLaunchAssessment={handleStartAssessment}
+          />
         )}
+
+        {currentTab === 'admin-users' && <UserManagement />}
 
         {currentTab === 'admin-questions' && (
           <WeightingsConfig initialTab="questions" />

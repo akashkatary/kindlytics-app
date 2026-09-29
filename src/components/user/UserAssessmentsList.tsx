@@ -101,9 +101,20 @@ export const UserAssessmentsList: React.FC<UserAssessmentsListProps> = ({
                 )}
 
                 {isCompleted ? (
-                  <div className="flex items-center space-x-1.5 text-xs text-emerald-700 font-semibold px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Submitted (150/150)</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center space-x-1.5 text-xs text-emerald-700 font-semibold px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Submitted (150/150)</span>
+                    </div>
+                    {asm && (
+                      <button
+                        onClick={() => onViewReport(asm.assessmentId)}
+                        className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center space-x-1.5 shadow-xs"
+                      >
+                        <BarChart3 className="w-3.5 h-3.5 text-teal-400" />
+                        <span>View Report</span>
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <button

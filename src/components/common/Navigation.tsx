@@ -38,11 +38,10 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange 
     { id: 'profile', label: 'Profile', icon: User },
   ];
 
-  // Admin Navigation Tabs (Includes Executive Reports, Configurations now houses Question Bank as first tab)
+  // Admin Navigation Tabs (Merged Reports and Assessments into a unified page)
   const adminTabs: TabItem[] = [
     { id: 'admin-dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'admin-reports', label: 'Reports', icon: BarChart3 },
-    { id: 'admin-assessments', label: 'Assessments', icon: FileCheck2 },
+    { id: 'admin-assessments', label: 'Assessments & Reports', shortLabel: 'Assessments', icon: FileCheck2 },
     { id: 'admin-users', label: 'Users', icon: Users },
     { id: 'admin-weightings', label: 'Configurations', shortLabel: 'Config', icon: Sliders },
   ];
@@ -57,7 +56,9 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange 
           <div className="flex items-center justify-between sm:justify-start gap-1 sm:gap-2 w-full sm:w-auto">
             {activeTabs.map(tab => {
               const Icon = tab.icon;
-              const isActive = currentTab === tab.id;
+              const isActive =
+                currentTab === tab.id ||
+                (tab.id === 'admin-assessments' && currentTab === 'admin-reports');
               return (
                 <button
                   key={tab.id}

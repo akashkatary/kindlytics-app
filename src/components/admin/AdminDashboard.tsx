@@ -42,11 +42,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => onNavigate('admin-reports')}
+            onClick={() => onNavigate('admin-assessments')}
             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shadow-2xs flex items-center space-x-1.5"
           >
-            <BarChart3 className="w-3.5 h-3.5 text-teal-400" />
-            <span>Reports</span>
+            <FileCheck2 className="w-3.5 h-3.5 text-teal-400" />
+            <span>Assessments & Reports</span>
           </button>
           <button
             onClick={() => onNavigate('admin-users')}
@@ -55,10 +55,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
             Manage Users
           </button>
           <button
-            onClick={() => onNavigate('admin-assessments')}
+            onClick={() => onNavigate('admin-weightings')}
             className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition"
           >
-            Assessments
+            Configurations
           </button>
         </div>
       </div>
@@ -87,13 +87,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           <p className="mt-1 text-[11px] text-slate-500 truncate">Active in Directory</p>
         </div>
 
-        {/* Metric 2: Assessments */}
+        {/* Metric 2: Assessments & Reports */}
         <div
           onClick={() => onNavigate('admin-assessments')}
           className="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs hover:border-slate-300 hover:shadow-xs cursor-pointer transition flex flex-col justify-between"
         >
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Assessments</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Assessments & Reports</span>
             <div className="w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center text-slate-500">
               <FileCheck2 className="w-3.5 h-3.5" />
             </div>
