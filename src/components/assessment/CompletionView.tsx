@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { CheckCircle2, BarChart3, Users, Home, ArrowRight, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Users, Home, ShieldCheck } from 'lucide-react';
 
 interface CompletionViewProps {
   assignmentId: string;
@@ -11,7 +11,6 @@ interface CompletionViewProps {
 
 export const CompletionView: React.FC<CompletionViewProps> = ({
   assignmentId,
-  onViewReport,
   onManagePeers,
   onReturnHome,
 }) => {
@@ -22,7 +21,7 @@ export const CompletionView: React.FC<CompletionViewProps> = ({
 
   if (!assignment || !assessment) {
     return (
-      <div className="p-8 text-center text-slate-600">
+      <div className="bg-white border border-[#E3E6EB] rounded-[12px] p-8 text-center text-[#556070]">
         Assignment record not found.
       </div>
     );
@@ -34,92 +33,83 @@ export const CompletionView: React.FC<CompletionViewProps> = ({
   ).length;
 
   return (
-    <div className="max-w-xl mx-auto px-4 sm:px-6 py-12">
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-lg p-8 sm:p-10 text-center space-y-6">
-        {/* Success Icon */}
-        <div className="inline-flex w-16 h-16 rounded-2xl bg-teal-50 border border-teal-200 items-center justify-center text-teal-600 shadow-xs">
-          <CheckCircle2 className="w-9 h-9 stroke-[2.2]" />
-        </div>
+    <div className="bg-white border border-[#E3E6EB] rounded-[12px] p-8 sm:p-10 text-center space-y-6">
+      {/* Success Icon */}
+      <div className="inline-flex w-14 h-14 rounded-full bg-[#E3F2EF] text-[#0F766E] items-center justify-center mx-auto">
+        <CheckCircle2 className="w-8 h-8 stroke-[2.2]" />
+      </div>
 
-        {/* Title & Copy (Sections 31 & 32) */}
-        {isSelf ? (
-          <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 tracking-tight">
-              Assessment Complete
-            </h1>
-            <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              You've completed all 150 questions in your Kindlytics Leadership Assessment. Your responses have been securely submitted to the diagnostic administration.
-            </p>
+      {/* Title & Copy */}
+      {isSelf ? (
+        <div className="space-y-2">
+          <div className="text-[12px] font-semibold text-[#0F766E] uppercase tracking-wider">
+            Diagnostic Submitted
           </div>
-        ) : (
-          <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 tracking-tight">
-              Feedback Submitted
-            </h1>
-            <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              Thank you. Your leadership feedback has been successfully submitted and encrypted. To maintain confidentiality, individual responses remain private.
-            </p>
+          <h1 className="text-[26px] font-semibold text-[#0B1324] tracking-tight">
+            Assessment complete
+          </h1>
+          <p className="text-[14px] text-[#556070] max-w-md mx-auto leading-relaxed">
+            You've completed all 150 questions in your Kindlytics Leadership Diagnostic. Your responses have been securely submitted to the administrative scoring engine.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="text-[12px] font-semibold text-[#0F766E] uppercase tracking-wider">
+            Feedback Submitted
           </div>
+          <h1 className="text-[26px] font-semibold text-[#0B1324] tracking-tight">
+            Peer feedback submitted
+          </h1>
+          <p className="text-[14px] text-[#556070] max-w-md mx-auto leading-relaxed">
+            Thank you. Your leadership evaluation has been encrypted and submitted. Individual rater scores remain strictly confidential.
+          </p>
+        </div>
+      )}
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-3 gap-3 bg-[#F5F6F8] border border-[#E3E6EB] rounded-lg p-4 text-center">
+        <div>
+          <div className="text-[22px] font-bold text-[#0B1324]">150</div>
+          <div className="text-[12px] text-[#556070]">Total items</div>
+        </div>
+        <div className="border-x border-[#E3E6EB]">
+          <div className="text-[22px] font-bold text-[#0F766E]">{answeredCount}</div>
+          <div className="text-[12px] text-[#556070]">Answered</div>
+        </div>
+        <div>
+          <div className="text-[22px] font-bold text-[#0B1324]">100%</div>
+          <div className="text-[12px] text-[#556070]">Complete</div>
+        </div>
+      </div>
+
+      {/* Action CTAs */}
+      <div className="space-y-3 pt-2">
+        <button
+          type="button"
+          onClick={onReturnHome}
+          className="btn-primary w-full h-[44px]"
+        >
+          <Home className="w-4 h-4" />
+          <span>Return to home</span>
+        </button>
+
+        {isSelf && (
+          <button
+            type="button"
+            onClick={() => onManagePeers(assessment.assessmentId)}
+            className="btn-secondary w-full h-[44px]"
+          >
+            <Users className="w-4 h-4 text-[#0F766E]" />
+            <span>Manage peer evaluators</span>
+          </button>
         )}
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-3 gap-3 bg-slate-50 border border-slate-200/80 rounded-xl p-4 text-center">
-          <div>
-            <div className="text-xl font-bold font-mono text-slate-900">150</div>
-            <div className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-              Questions
-            </div>
+        {!isSelf && (
+          <div className="text-[12px] text-[#556070] flex items-center justify-center gap-1.5 pt-1">
+            <ShieldCheck className="w-4 h-4 text-[#0F766E]" />
+            <span>Multi-rater anonymity strictly preserved</span>
           </div>
-          <div className="border-x border-slate-200">
-            <div className="text-xl font-bold font-mono text-teal-700">{answeredCount}</div>
-            <div className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-              Answered
-            </div>
-          </div>
-          <div>
-            <div className="text-xl font-bold font-mono text-slate-900">100%</div>
-            <div className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-              Complete
-            </div>
-          </div>
-        </div>
-
-        {/* Action CTAs */}
-        <div className="space-y-3 pt-2">
-          {isSelf ? (
-            <>
-              <button
-                onClick={onReturnHome}
-                className="w-full py-3.5 px-6 rounded-xl font-semibold text-sm text-white bg-slate-900 hover:bg-slate-800 transition flex items-center justify-center space-x-2 shadow-sm"
-              >
-                <Home className="w-4 h-4 text-teal-400" />
-                <span>Return to Dashboard</span>
-              </button>
-
-              <button
-                onClick={() => onManagePeers(assessment.assessmentId)}
-                className="w-full py-3 px-6 rounded-xl font-medium text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 transition flex items-center justify-center space-x-2"
-              >
-                <Users className="w-4 h-4 text-slate-500" />
-                <span>Manage Peer Assessors</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={onReturnHome}
-                className="w-full py-3.5 px-6 rounded-xl font-semibold text-sm text-white bg-slate-900 hover:bg-slate-800 transition flex items-center justify-center space-x-2 shadow-sm"
-              >
-                <Home className="w-4 h-4 text-teal-400" />
-                <span>Return Home</span>
-              </button>
-              <div className="text-[11px] text-slate-600 flex items-center justify-center space-x-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-slate-600" />
-                <span>Observer confidentiality strictly protected</span>
-              </div>
-            </>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

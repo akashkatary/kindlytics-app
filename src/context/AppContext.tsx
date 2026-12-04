@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import {
   User,
   Assessment,
@@ -11,12 +11,14 @@ import {
   BinaryResponse,
   PriorityLevel,
   AssessmentReportData,
+  DispatchedEmail,
 } from '../types';
 import {
   INITIAL_USERS,
   INITIAL_ASSESSMENTS,
   INITIAL_ASSIGNMENTS,
   INITIAL_PEER_INVITATIONS,
+  INITIAL_DISPATCHED_EMAILS,
   generateInitialResponses,
 } from '../data/initialState';
 import { INITIAL_QUESTIONS } from '../data/questions';
@@ -29,6 +31,15 @@ import {
 const STORAGE_KEY = 'kindlytics_v5_state';
 const BROADCAST_CHANNEL_NAME = 'kindlytics_sync_channel';
 
+// Helper to generate readable, secure temporary passwords for new user provisioning
+export function generateRandomPassword(): string {
+  const prefixes = ['Kndly', 'Lead', 'Pulse', 'Apex', 'Core', 'Nova', 'Prime', 'Focus'];
+  const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+  const randomSegment = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  const num = Math.floor(100 + Math.random() * 900);
+  return `${prefixes[Math.floor(Math.random() * prefixes.length)]}-${num}-${randomSegment}`;
+}
+
 interface AppState {
   currentUserId: string | null;
   users: User[];
@@ -38,6 +49,7 @@ interface AppState {
   responses: ResponseRecord[];
   peerInvitations: PeerInvitation[];
   scoringConfig: MasterScoringConfig;
+  dispatchedEmails: DispatchedEmail[];
 }
 
 interface AppContextValue {
@@ -49,6 +61,11 @@ interface AppContextValue {
   responses: ResponseRecord[];
   peerInvitations: PeerInvitation[];
   scoringConfig: MasterScoringConfig;
+  dispatchedEmails: DispatchedEmail[];
+  latestDispatchedEmail: DispatchedEmail | null;
+  setLatestDispatchedEmail: (email: DispatchedEmail | null) => void;
+  resendUserCredentials: (userId: string) => DispatchedEmail | null;
+  clearDispatchedEmails: () => void;
   isSyncing: boolean;
   lastSyncedAt: Date | null;
 
@@ -143,10 +160,69 @@ function loadInitialState(): AppState {
         ) {
           parsed.questions = INITIAL_QUESTIONS;
         }
-        // Filter out any corrupt responses with missing questionId
+
+        // Ensure any legacy user-marcus is purged
+        parsed.users = parsed.users.filter((u: any) => u.id !== 'user-marcus');
+        if (parsed.currentUserId === 'user-marcus') {
+          parsed.currentUserId = 'user-admin';
+        }
+
+        // Merge in all standard simulation personas so none are missing
+        const existingUserIds = new Set(parsed.users.map((u: any) => u.id));
+        const missingUsers = INITIAL_USERS.filter(u => !existingUserIds.has(u.id));
+        if (missingUsers.length > 0) {
+          parsed.users = [...parsed.users, ...missingUsers];
+        }
+
+        // Merge in simulation assessments if missing
+        if (Array.isArray(parsed.assessments)) {
+          const existingAsmIds = new Set(parsed.assessments.map((a: any) => a.assessmentId));
+          const missingAsms = INITIAL_ASSESSMENTS.filter(a => !existingAsmIds.has(a.assessmentId));
+          if (missingAsms.length > 0) {
+            parsed.assessments = [...parsed.assessments, ...missingAsms];
+          }
+        } else {
+          parsed.assessments = INITIAL_ASSESSMENTS;
+        }
+
+        // Merge in simulation assignments if missing
+        if (Array.isArray(parsed.assignments)) {
+          const existingAsgIds = new Set(parsed.assignments.map((a: any) => a.assignmentId));
+          const missingAsgs = INITIAL_ASSIGNMENTS.filter(a => !existingAsgIds.has(a.assignmentId));
+          if (missingAsgs.length > 0) {
+            parsed.assignments = [...parsed.assignments, ...missingAsgs];
+          }
+        } else {
+          parsed.assignments = INITIAL_ASSIGNMENTS;
+        }
+
+        // Filter out any corrupt responses and ensure seeded responses exist
         if (Array.isArray(parsed.responses)) {
           parsed.responses = parsed.responses.filter((r: any) => r && r.questionId);
+          // If responses is empty or lacks key diagnostic data, seed initial responses
+          if (parsed.responses.length < 50) {
+            parsed.responses = generateInitialResponses();
+          }
+        } else {
+          parsed.responses = generateInitialResponses();
         }
+
+        // Ensure peer invitations include simulation peers
+        if (Array.isArray(parsed.peerInvitations)) {
+          const existingInvIds = new Set(parsed.peerInvitations.map((i: any) => i.invitationId));
+          const missingInvs = INITIAL_PEER_INVITATIONS.filter(i => !existingInvIds.has(i.invitationId));
+          if (missingInvs.length > 0) {
+            parsed.peerInvitations = [...parsed.peerInvitations, ...missingInvs];
+          }
+        } else {
+          parsed.peerInvitations = INITIAL_PEER_INVITATIONS;
+        }
+
+        // Ensure dispatched emails outbox array is initialized
+        if (!Array.isArray(parsed.dispatchedEmails)) {
+          parsed.dispatchedEmails = INITIAL_DISPATCHED_EMAILS;
+        }
+
         return parsed;
       }
     }
@@ -163,12 +239,14 @@ function loadInitialState(): AppState {
     responses: generateInitialResponses(),
     peerInvitations: INITIAL_PEER_INVITATIONS,
     scoringConfig: DEFAULT_MASTER_SCORING_CONFIG,
+    dispatchedEmails: INITIAL_DISPATCHED_EMAILS,
   };
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<AppState>(loadInitialState);
   const [pendingLoginUser, setPendingLoginUser] = useState<User | null>(null);
+  const [latestDispatchedEmail, setLatestDispatchedEmail] = useState<DispatchedEmail | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(new Date());
 
@@ -234,7 +312,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const login = useCallback(
     (email: string, name?: string) => {
       const cleanEmail = email.trim().toLowerCase();
+
+      // 1. Direct exact match by email
       let user = state.users.find(u => u.email.toLowerCase() === cleanEmail);
+
+      // 2. Flexible match for common legacy/demo handles
+      if (!user) {
+        if (cleanEmail === 'admin' || cleanEmail.startsWith('admin@')) {
+          user = state.users.find(u => u.id === 'user-admin') || state.users.find(u => u.systemRole === 'ADMIN');
+        } else if (cleanEmail.includes('sarah')) {
+          user = state.users.find(u => u.id === 'user-sarah');
+        } else if (cleanEmail.includes('alex')) {
+          user = state.users.find(u => u.id === 'user-alex');
+        } else if (cleanEmail.includes('elena')) {
+          user = state.users.find(u => u.id === 'user-elena');
+        } else if (cleanEmail.includes('zhao')) {
+          user = state.users.find(u => u.id === 'user-david-zhao');
+        } else if (cleanEmail.includes('chen')) {
+          user = state.users.find(u => u.id === 'user-david-chen');
+        } else if (cleanEmail.includes('michelle')) {
+          user = state.users.find(u => u.id === 'user-michelle-wong');
+        } else if (cleanEmail.includes('johnson')) {
+          user = state.users.find(u => u.id === 'user-david-johnson');
+        }
+      }
 
       if (!user) {
         // Create new demo user dynamically if not found
@@ -706,12 +807,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       assignAsPeerToAssessmentId?: string,
       peerRelationship: PeerRelationship = 'Peer'
     ) => {
+      const generatedTempPassword = generateRandomPassword();
       const newUser: User = {
         id: `user-${Date.now()}`,
         firstName: userData.firstName.trim(),
         lastName: userData.lastName.trim(),
         email: userData.email.trim().toLowerCase(),
         systemRole: userData.systemRole,
+        temporaryPassword: generatedTempPassword,
         status: 'ACTIVE',
         createdAt: new Date().toISOString(),
         lastLogin: new Date().toISOString(),
@@ -775,18 +878,89 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
+      // Generate welcome invitation email with direct web app link, username, and autogenerated password
+      const webAppUrl =
+        typeof window !== 'undefined' && window.location.origin
+          ? window.location.origin
+          : 'https://kindlytics.app';
+
+      const emailPayload: DispatchedEmail = {
+        id: `email-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        toEmail: newUser.email,
+        recipientName: `${newUser.firstName} ${newUser.lastName}`.trim(),
+        subject: 'Welcome to Kindlytics – Leadership Intelligence Access Credentials',
+        webAppUrl,
+        username: newUser.email,
+        password: generatedTempPassword,
+        dispatchedAt: new Date().toISOString(),
+        status: 'DELIVERED',
+        bodyText: `Hello ${newUser.firstName},\n\nYou have been invited to Kindlytics. Your account has been provisioned with direct access:\n\n• Web App Link: ${webAppUrl}\n• Username: ${newUser.email}\n• Autogenerated Password: ${generatedTempPassword}\n\nPlease sign in to begin your assessment or review feedback invitations.`,
+      };
+
+      const newDispatchedEmails = [emailPayload, ...(state.dispatchedEmails || [])];
+      setLatestDispatchedEmail(emailPayload);
+
       persistState({
         ...state,
         users: newUsers,
         assessments: newAssessments,
         assignments: newAssignments,
         peerInvitations: newInvitations,
+        dispatchedEmails: newDispatchedEmails,
       });
 
       return newUser;
     },
     [state, persistState]
   );
+
+  const resendUserCredentials = useCallback(
+    (userId: string): DispatchedEmail | null => {
+      const targetUser = state.users.find(u => u.id === userId);
+      if (!targetUser) return null;
+
+      const passwordToUse = targetUser.temporaryPassword || generateRandomPassword();
+      const updatedUser = { ...targetUser, temporaryPassword: passwordToUse };
+      const updatedUsers = state.users.map(u => (u.id === userId ? updatedUser : u));
+
+      const webAppUrl =
+        typeof window !== 'undefined' && window.location.origin
+          ? window.location.origin
+          : 'https://kindlytics.app';
+
+      const emailPayload: DispatchedEmail = {
+        id: `email-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        toEmail: targetUser.email,
+        recipientName: `${targetUser.firstName} ${targetUser.lastName}`.trim(),
+        subject: 'Kindlytics Access Credentials – Your Login Information',
+        webAppUrl,
+        username: targetUser.email,
+        password: passwordToUse,
+        dispatchedAt: new Date().toISOString(),
+        status: 'DELIVERED',
+        bodyText: `Hello ${targetUser.firstName},\n\nHere are your access credentials for the Kindlytics platform:\n\n• Web App Link: ${webAppUrl}\n• Username: ${targetUser.email}\n• Password: ${passwordToUse}\n\nSign in to review your assessments and submit leadership feedback.`,
+      };
+
+      const newDispatchedEmails = [emailPayload, ...(state.dispatchedEmails || [])];
+      setLatestDispatchedEmail(emailPayload);
+
+      persistState({
+        ...state,
+        users: updatedUsers,
+        dispatchedEmails: newDispatchedEmails,
+      });
+
+      return emailPayload;
+    },
+    [state, persistState]
+  );
+
+  const clearDispatchedEmails = useCallback(() => {
+    persistState({
+      ...state,
+      dispatchedEmails: [],
+    });
+  }, [state, persistState]);
 
   const updateUser = useCallback(
     (userId: string, data: Partial<User>) => {
@@ -906,6 +1080,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       responses: generateInitialResponses(),
       peerInvitations: INITIAL_PEER_INVITATIONS,
       scoringConfig: DEFAULT_MASTER_SCORING_CONFIG,
+      dispatchedEmails: INITIAL_DISPATCHED_EMAILS,
     };
     persistState(fresh);
   }, [persistState]);
@@ -965,6 +1140,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     responses: state.responses,
     peerInvitations: state.peerInvitations,
     scoringConfig: state.scoringConfig,
+    dispatchedEmails: state.dispatchedEmails || [],
+    latestDispatchedEmail,
+    setLatestDispatchedEmail,
+    resendUserCredentials,
+    clearDispatchedEmails,
     isSyncing,
     lastSyncedAt,
 

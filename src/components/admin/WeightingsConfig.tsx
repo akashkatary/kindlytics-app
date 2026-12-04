@@ -43,7 +43,7 @@ const CONFIG_TABS: TabDef[] = [
   },
   {
     id: 'weights',
-    label: 'Weight & Config',
+    label: 'Weights & Config',
     shortLabel: 'Weights',
     description: 'P1–P5 Multipliers',
     icon: Scale,
@@ -172,10 +172,10 @@ export const WeightingsConfig: React.FC<WeightingsConfigProps> = ({ initialTab }
                   <div className="p-1.5 bg-teal-50 text-teal-700 rounded-lg">
                     <Scale className="w-4 h-4" />
                   </div>
-                  <h3 className="font-serif font-bold text-base text-slate-900">
+                  <h3 className="font-semibold text-base text-slate-900">
                     Priority Weight Values (P5–P1)
                   </h3>
-                  <span className="text-[11px] font-mono font-semibold px-2 py-0.5 bg-slate-100 rounded-md text-slate-700">
+                  <span className="text-[11px] font-semibold px-2 py-0.5 bg-slate-100 rounded-md text-slate-700">
                     Priority Multipliers
                   </span>
                 </div>

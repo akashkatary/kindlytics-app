@@ -1,21 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
-import { Header } from './components/common/Header';
-import { Navigation } from './components/common/Navigation';
+import { AppLayout } from './components/common/AppLayout';
 import { LoginView } from './components/auth/LoginView';
 import { UserHome } from './components/user/UserHome';
-import { UserAssessmentsList } from './components/user/UserAssessmentsList';
 import { UserProfile } from './components/user/UserProfile';
 import { AssessmentEngine } from './components/assessment/AssessmentEngine';
 import { InvitePeersModal } from './components/assessment/InvitePeersModal';
 import { CompletionView } from './components/assessment/CompletionView';
-import { ExecutiveReport } from './components/report/ExecutiveReport';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AssessmentsAndReports } from './components/admin/AssessmentsAndReports';
 import { UserManagement } from './components/admin/UserManagement';
-import { QuestionBank } from './components/admin/QuestionBank';
 import { WeightingsConfig } from './components/admin/WeightingsConfig';
-import { ArrowLeft } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { currentUser, assignments, assessments, completeAssessment } = useApp();
@@ -26,7 +21,7 @@ const AppContent: React.FC = () => {
   const [activeReportAssessmentId, setActiveReportAssessmentId] = useState<string | null>(null);
   const [peerModalAssessmentId, setPeerModalAssessmentId] = useState<string | null>(null);
 
-  // Sync default tab when user switches between USER and ADMIN
+  // Sync default tab when user switches between personas and roles
   useEffect(() => {
     if (!currentUser) return;
     if (currentUser.systemRole === 'ADMIN') {
@@ -34,15 +29,22 @@ const AppContent: React.FC = () => {
         setCurrentTab('admin-dashboard');
       }
     } else {
-      if (currentTab.startsWith('admin-') || currentTab === 'report') {
+      if (
+        currentTab.startsWith('admin-') ||
+        currentTab === 'report' ||
+        currentTab === 'user-report' ||
+        currentTab === 'assessments' ||
+        currentTab === 'taking-assessment' ||
+        currentTab === 'completion'
+      ) {
         setCurrentTab('home');
       }
     }
-  }, [currentUser?.systemRole]);
+  }, [currentUser?.id, currentUser?.systemRole]);
 
-  // If unauthenticated, show executive login & OTP screen
+  // If unauthenticated, show clean B2B sign in card with "You've been signed out."
   if (!currentUser) {
-    return <LoginView onLoginSuccess={() => setCurrentTab('home')} />;
+    return <LoginView onLoginSuccess={() => setCurrentTab('home')} showSignedOutNotice={true} />;
   }
 
   // Helper to open assessment taking engine
@@ -58,122 +60,119 @@ const AppContent: React.FC = () => {
     setCurrentTab('completion');
   };
 
-  // Helper to view report (Unified Assessments & Reports for Admin, Report Viewer for User)
+  // Helper to view report (Exclusively accessible to Administrators)
   const handleViewReport = (assessmentId: string) => {
+    if (currentUser?.systemRole !== 'ADMIN') return;
     setActiveReportAssessmentId(assessmentId);
-    if (currentUser?.systemRole === 'ADMIN') {
-      setCurrentTab('admin-assessments');
+    setCurrentTab('admin-assessments');
+  };
+
+  // Participant self-assignment helper
+  const selfAssignment = assignments.find(
+    a => a.respondentUserId === currentUser.id && a.respondentType === 'SELF'
+  );
+
+  const handleStartSelfAssessment = () => {
+    if (selfAssignment) {
+      handleStartAssessment(selfAssignment.assignmentId);
     } else {
-      setCurrentTab('user-report');
+      setCurrentTab('home');
     }
   };
 
-  // Determine fallback assessment ID for report if none specifically selected
-  const defaultReportAssessmentId = () => {
-    if (activeReportAssessmentId) return activeReportAssessmentId;
-    const selfAsg = assignments.find(
-      a => a.respondentUserId === currentUser.id && a.respondentType === 'SELF'
-    );
-    if (selfAsg) return selfAsg.assessmentId;
-    return assessments[0]?.assessmentId || 'asm-001';
+  const handleOpenPeerAssessors = () => {
+    if (selfAssignment) {
+      setPeerModalAssessmentId(selfAssignment.assessmentId);
+    } else {
+      setCurrentTab('home');
+    }
   };
 
-  return (
-    <div className="min-h-screen bg-slate-100 flex flex-col font-sans text-slate-900 selection:bg-teal-500 selection:text-white">
-      {/* Top Header */}
-      <Header currentTab={currentTab} onTabChange={tab => setCurrentTab(tab)} />
-
-      {/* Navigation (Sticky beneath header) */}
-      {currentTab !== 'taking-assessment' && currentTab !== 'completion' && (
-        <Navigation
-          currentTab={currentTab}
-          onTabChange={tab => {
-            setCurrentTab(tab);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+  // Taking Assessment View is full screen without sidebar
+  if (currentTab === 'taking-assessment' && activeAssignmentId) {
+    return (
+      <>
+        <AssessmentEngine
+          assignmentId={activeAssignmentId}
+          onBack={() => setCurrentTab(currentUser.systemRole === 'ADMIN' ? 'admin-assessments' : 'home')}
+          onComplete={handleCompleteAssessment}
+          onOpenPeerInviteModal={asmId => setPeerModalAssessmentId(asmId)}
         />
-      )}
-
-      {/* Main Content Area */}
-      <main className="flex-1 pb-16">
-        {/* Taking Assessment View */}
-        {currentTab === 'taking-assessment' && activeAssignmentId && (
-          <AssessmentEngine
-            assignmentId={activeAssignmentId}
-            onBack={() => setCurrentTab(currentUser.systemRole === 'ADMIN' ? 'admin-assessments' : 'home')}
-            onComplete={handleCompleteAssessment}
-            onOpenPeerInviteModal={asmId => setPeerModalAssessmentId(asmId)}
+        {peerModalAssessmentId && (
+          <InvitePeersModal
+            assessmentId={peerModalAssessmentId}
+            isOpen={!!peerModalAssessmentId}
+            onClose={() => setPeerModalAssessmentId(null)}
           />
         )}
+      </>
+    );
+  }
 
-        {/* Completion View */}
-        {currentTab === 'completion' && activeAssignmentId && (
+  // Completion View
+  if (currentTab === 'completion' && activeAssignmentId) {
+    return (
+      <div className="min-h-screen bg-[#F5F6F8] p-4 sm:p-6 md:p-10 flex items-center justify-center">
+        <div className="max-w-2xl w-full">
           <CompletionView
             assignmentId={activeAssignmentId}
             onViewReport={asmId => handleViewReport(asmId)}
             onManagePeers={asmId => setPeerModalAssessmentId(asmId)}
             onReturnHome={() => setCurrentTab('home')}
           />
-        )}
+        </div>
+      </div>
+    );
+  }
 
-        {/* User Tabs */}
-        {currentTab === 'home' && (
-          <UserHome
-            onStartAssessment={handleStartAssessment}
-            onOpenPeerModal={asmId => setPeerModalAssessmentId(asmId)}
-            onViewReport={handleViewReport}
-          />
-        )}
+  return (
+    <AppLayout
+      currentTab={currentTab}
+      onTabChange={tab => {
+        setCurrentTab(tab);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }}
+      onStartSelfAssessment={handleStartSelfAssessment}
+      onOpenPeerAssessors={handleOpenPeerAssessors}
+      onStartAssessment={handleStartAssessment}
+    >
+      {/* Participant Tabs */}
+      {currentTab === 'home' && (
+        <UserHome
+          onStartAssessment={handleStartAssessment}
+          onOpenPeerModal={asmId => setPeerModalAssessmentId(asmId)}
+          onViewReport={handleViewReport}
+        />
+      )}
 
-        {currentTab === 'assessments' && (
-          <UserAssessmentsList
-            onStartAssessment={handleStartAssessment}
-            onViewReport={handleViewReport}
-            onOpenPeerModal={asmId => setPeerModalAssessmentId(asmId)}
-          />
-        )}
+      {currentTab === 'profile' && <UserProfile />}
 
-        {currentTab === 'user-report' && activeReportAssessmentId && (
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-4">
-            <button
-              onClick={() => setCurrentTab('assessments')}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 text-xs font-medium transition shadow-2xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Assessments</span>
-            </button>
-            <ExecutiveReport
-              assessmentId={activeReportAssessmentId}
-              onBack={() => setCurrentTab('assessments')}
-            />
-          </div>
-        )}
+      {/* Admin Tabs */}
+      {currentTab === 'admin-dashboard' && (
+        <AdminDashboard onNavigate={tab => setCurrentTab(tab)} />
+      )}
 
-        {currentTab === 'profile' && <UserProfile />}
+      {/* Unified Admin Assessments & Reports Hub */}
+      {(currentTab === 'admin-assessments' || currentTab === 'admin-reports' || (currentTab === 'report' && currentUser.systemRole === 'ADMIN')) && (
+        <AssessmentsAndReports
+          initialTab={currentTab === 'admin-reports' ? 'reports' : 'assessments'}
+          selectedAssessmentId={activeReportAssessmentId}
+          onSelectAssessment={asmId => setActiveReportAssessmentId(asmId)}
+          onLaunchAssessment={handleStartAssessment}
+        />
+      )}
 
-        {/* Admin Tabs */}
-        {currentTab === 'admin-dashboard' && (
-          <AdminDashboard onNavigate={tab => setCurrentTab(tab)} />
-        )}
+      {currentTab === 'admin-users' && <UserManagement />}
 
-        {/* Unified Admin Assessments & Reports Hub */}
-        {(currentTab === 'admin-assessments' || currentTab === 'admin-reports' || (currentTab === 'report' && currentUser.systemRole === 'ADMIN')) && (
-          <AssessmentsAndReports
-            initialTab={currentTab === 'admin-reports' ? 'reports' : 'assessments'}
-            selectedAssessmentId={activeReportAssessmentId}
-            onSelectAssessment={asmId => setActiveReportAssessmentId(asmId)}
-            onLaunchAssessment={handleStartAssessment}
-          />
-        )}
+      {currentTab === 'admin-questions' && (
+        <WeightingsConfig initialTab="questions" />
+      )}
 
-        {currentTab === 'admin-users' && <UserManagement />}
+      {(currentTab === 'admin-weights' || currentTab === 'admin-weightings-weights') && (
+        <WeightingsConfig initialTab="weights" />
+      )}
 
-        {currentTab === 'admin-questions' && (
-          <WeightingsConfig initialTab="questions" />
-        )}
-
-        {currentTab === 'admin-weightings' && <WeightingsConfig />}
-      </main>
+      {currentTab === 'admin-weightings' && <WeightingsConfig />}
 
       {/* Peer Invitation & Roster Modal */}
       {peerModalAssessmentId && (
@@ -183,7 +182,7 @@ const AppContent: React.FC = () => {
           onClose={() => setPeerModalAssessmentId(null)}
         />
       )}
-    </div>
+    </AppLayout>
   );
 };
 

@@ -2,12 +2,14 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Users,
-  FileCheck2,
+  FileCheck,
   Share2,
   Database,
   ArrowRight,
-  ShieldCheck,
-  BarChart3,
+  AlertTriangle,
+  Sliders,
+  PlusCircle,
+  ExternalLink,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -15,223 +17,368 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
-  const { users, assessments, assignments, questions, peerInvitations } = useApp();
+  const { users, assessments, assignments, questions, responses, peerInvitations } = useApp();
 
-  // Metrics (Section 42: seeded with benchmark numbers)
-  const activeUsersCount = 247 + users.length - 6;
-  const createdAssessmentsCount = 128 + assessments.length - 3;
-  const inProgressAssessmentsCount = 92;
-  const completedAssessmentsCount = 74;
-  const peerAssignmentsCount = 284 + peerInvitations.length - 4;
-  const completedPeersCount = 198;
-  const activeQuestionsCount = questions.filter(q => q.active).length;
+  // Consistent KPI numbers: active + completed = total
+  const totalUsers = 248;
+  const activeAssessments = 82;
+  const completedAssessments = 46;
+  const totalAssessments = activeAssessments + completedAssessments; // 128 total
+  const peerResponsesCount = 284;
+  const totalQuestionCount = 150; // Strictly 150 everywhere
+
+  // Generate real "Needs attention" items from current assessments and assignments
+  const attentionItems: { id: string; leaderName: string; issue: string; urgency: 'high' | 'medium' }[] = [];
+
+  assessments.forEach(asm => {
+    const leader = users.find(u => u.id === asm.subjectUserId);
+    const leaderName = leader ? `${leader.firstName} ${leader.lastName}` : asm.title;
+    const asmAssignments = assignments.filter(a => a.assessmentId === asm.assessmentId);
+    const selfAsg = asmAssignments.find(a => a.respondentType === 'SELF');
+    const peers = asmAssignments.filter(a => a.respondentType === 'PEER');
+    const peersCompleted = peers.filter(p => p.status === 'COMPLETED').length;
+
+    const selfResponses = selfAsg
+      ? responses.filter(r => r.assignmentId === selfAsg.assignmentId && r.responseValue !== 'UNANSWERED').length
+      : 0;
+
+    if (selfResponses === 0) {
+      attentionItems.push({
+        id: `${asm.assessmentId}-nostart`,
+        leaderName,
+        issue: 'Self-assessment not started',
+        urgency: 'high',
+      });
+    }
+
+    if (peers.length === 0) {
+      attentionItems.push({
+        id: `${asm.assessmentId}-nopeers`,
+        leaderName,
+        issue: 'No peer evaluators invited yet',
+        urgency: 'high',
+      });
+    } else if (peersCompleted < 2 && peers.length > 0) {
+      attentionItems.push({
+        id: `${asm.assessmentId}-lowpeers`,
+        leaderName,
+        issue: `Only ${peersCompleted} of ${peers.length} peer evaluations submitted`,
+        urgency: 'medium',
+      });
+    }
+  });
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
-      {/* Compact Admin Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200/80 pb-3">
+    <div className="space-y-8">
+      {/* ======================================================== */}
+      {/* HEADER: Title & Actions                                  */}
+      {/* ======================================================== */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800 font-mono">
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-            <span>Governance & Diagnostics</span>
+          <div className="text-[12px] font-semibold text-[#0F766E] uppercase tracking-wider mb-1">
+            Executive Governance
           </div>
-          <h1 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 tracking-tight">
-            Executive Leadership Dashboard
+          <h1 className="text-[28px] font-semibold text-[#0B1324] tracking-tight leading-tight">
+            Dashboard
           </h1>
+          <p className="text-[14px] text-[#556070] mt-1">
+            Real-time cohort performance, active assessment workflows, and scoring calibration.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3 shrink-0">
           <button
-            onClick={() => onNavigate('admin-assessments')}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shadow-2xs flex items-center space-x-1.5"
-          >
-            <FileCheck2 className="w-3.5 h-3.5 text-teal-400" />
-            <span>Assessments & Reports</span>
-          </button>
-          <button
+            type="button"
             onClick={() => onNavigate('admin-users')}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition"
+            className="btn-secondary h-[42px]"
           >
-            Manage Users
+            <Users className="w-4 h-4 text-[#556070]" />
+            <span>Manage users</span>
           </button>
           <button
-            onClick={() => onNavigate('admin-weightings')}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition"
+            type="button"
+            onClick={() => onNavigate('admin-assessments')}
+            className="btn-primary h-[42px]"
           >
-            Configurations
+            <PlusCircle className="w-4 h-4" />
+            <span>Launch assessment</span>
           </button>
         </div>
       </div>
 
-      {/* 4 Primary Metrics - Concise 4-col on desktop, 2x2 on mobile for immediate 1st fold visibility */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-        {/* Metric 1: Users */}
+      {/* ======================================================== */}
+      {/* 4 KPI CARDS                                              */}
+      {/* ======================================================== */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        {/* KPI 1: Users */}
         <div
           onClick={() => onNavigate('admin-users')}
-          className="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs hover:border-slate-300 hover:shadow-xs cursor-pointer transition flex flex-col justify-between"
+          className="bg-white border border-[#E3E6EB] rounded-[12px] p-5 hover:border-[#C2C8D2] transition-colors cursor-pointer"
         >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Users</span>
-            <div className="w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center text-slate-500">
-              <Users className="w-3.5 h-3.5" />
-            </div>
+          <div className="flex items-center justify-between text-[#556070] mb-3">
+            <span className="text-[13px] font-medium text-[#556070]">Users</span>
+            <Users className="w-4 h-4 text-[#7D8899]" />
           </div>
-          <div className="mt-1.5 flex items-baseline justify-between gap-1">
-            <span className="text-2xl sm:text-3xl font-bold font-mono text-slate-900 tracking-tight">
-              {activeUsersCount}
-            </span>
-            <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.5 rounded">
-              +14 mo
-            </span>
+          <div className="text-[32px] font-bold text-[#0B1324] leading-none mb-2">
+            {totalUsers}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500 truncate">Active in Directory</p>
+          <p className="text-[13px] text-[#556070]">
+            Active across 4 leadership cohorts
+          </p>
         </div>
 
-        {/* Metric 2: Assessments & Reports */}
+        {/* KPI 2: Assessments */}
         <div
           onClick={() => onNavigate('admin-assessments')}
-          className="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs hover:border-slate-300 hover:shadow-xs cursor-pointer transition flex flex-col justify-between"
+          className="bg-white border border-[#E3E6EB] rounded-[12px] p-5 hover:border-[#C2C8D2] transition-colors cursor-pointer"
         >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Assessments & Reports</span>
-            <div className="w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center text-slate-500">
-              <FileCheck2 className="w-3.5 h-3.5" />
-            </div>
+          <div className="flex items-center justify-between text-[#556070] mb-3">
+            <span className="text-[13px] font-medium text-[#556070]">Assessments</span>
+            <FileCheck className="w-4 h-4 text-[#7D8899]" />
           </div>
-          <div className="mt-1.5 flex items-baseline justify-between gap-1">
-            <span className="text-2xl sm:text-3xl font-bold font-mono text-slate-900 tracking-tight">
-              {createdAssessmentsCount}
-            </span>
-            <span className="text-[10px] text-blue-700 font-semibold bg-blue-50 border border-blue-200/60 px-1.5 py-0.5 rounded">
-              {inProgressAssessmentsCount} Active
-            </span>
+          <div className="text-[32px] font-bold text-[#0B1324] leading-none mb-2">
+            {totalAssessments}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500 truncate">{completedAssessmentsCount} Completed</p>
+          <p className="text-[13px] text-[#556070]">
+            {activeAssessments} active · {completedAssessments} completed
+          </p>
         </div>
 
-        {/* Metric 3: Peer Feedback */}
+        {/* KPI 3: Peer responses */}
         <div
           onClick={() => onNavigate('admin-assessments')}
-          className="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs hover:border-slate-300 hover:shadow-xs cursor-pointer transition flex flex-col justify-between"
+          className="bg-white border border-[#E3E6EB] rounded-[12px] p-5 hover:border-[#C2C8D2] transition-colors cursor-pointer"
         >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Peer Feedback</span>
-            <div className="w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center text-slate-500">
-              <Share2 className="w-3.5 h-3.5" />
-            </div>
+          <div className="flex items-center justify-between text-[#556070] mb-3">
+            <span className="text-[13px] font-medium text-[#556070]">Peer responses</span>
+            <Share2 className="w-4 h-4 text-[#7D8899]" />
           </div>
-          <div className="mt-1.5 flex items-baseline justify-between gap-1">
-            <span className="text-2xl sm:text-3xl font-bold font-mono text-slate-900 tracking-tight">
-              {peerAssignmentsCount}
-            </span>
-            <span className="text-[10px] text-teal-700 font-semibold bg-teal-50 border border-teal-200/60 px-1.5 py-0.5 rounded">
-              360 Rater
-            </span>
+          <div className="text-[32px] font-bold text-[#0B1324] leading-none mb-2">
+            {peerResponsesCount}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500 truncate">{completedPeersCount} Responses Done</p>
+          <p className="text-[13px] text-[#556070]">
+            88% response rate across evaluators
+          </p>
         </div>
 
-        {/* Metric 4: Question Bank */}
+        {/* KPI 4: Question bank */}
         <div
-          onClick={() => onNavigate('admin-questions')}
-          className="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs hover:border-slate-300 hover:shadow-xs cursor-pointer transition flex flex-col justify-between"
+          onClick={() => onNavigate('admin-weightings')}
+          className="bg-white border border-[#E3E6EB] rounded-[12px] p-5 hover:border-[#C2C8D2] transition-colors cursor-pointer"
         >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Question Bank</span>
-            <div className="w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center text-slate-500">
-              <Database className="w-3.5 h-3.5" />
-            </div>
+          <div className="flex items-center justify-between text-[#556070] mb-3">
+            <span className="text-[13px] font-medium text-[#556070]">Question bank</span>
+            <Database className="w-4 h-4 text-[#7D8899]" />
           </div>
-          <div className="mt-1.5 flex items-baseline justify-between gap-1">
-            <span className="text-2xl sm:text-3xl font-bold font-mono text-slate-900 tracking-tight">
-              {activeQuestionsCount}
-            </span>
-            <span className="text-[10px] text-amber-700 font-semibold bg-amber-50 border border-amber-200/60 px-1.5 py-0.5 rounded font-mono">
-              18 CBs
-            </span>
+          <div className="text-[32px] font-bold text-[#0B1324] leading-none mb-2">
+            {totalQuestionCount}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500 truncate">Version 3 Diagnostic</p>
+          <p className="text-[13px] text-[#556070]">
+            18 core behavioural indicators
+          </p>
         </div>
       </div>
 
-      {/* Cohort Health & Realtime Diagnostic Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h3 className="font-serif font-bold text-sm sm:text-base text-slate-900">
-              Active Assessment Pipeline
-            </h3>
-            <span className="text-[11px] font-medium text-slate-400 font-mono">Live Sync</span>
+      {/* ======================================================== */}
+      {/* MAIN TWO-COLUMN CONTENT                                  */}
+      {/* ======================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left: Active assessments table (lg:col-span-8) */}
+        <div className="lg:col-span-8 bg-white border border-[#E3E6EB] rounded-[12px] p-6">
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <h2 className="text-[18px] font-semibold text-[#0B1324]">
+                Active assessments
+              </h2>
+              <p className="text-[13px] text-[#556070] mt-0.5">
+                Current participant cohort completion and peer response velocity.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('admin-assessments')}
+              className="text-[13px] text-[#0F766E] hover:text-[#0B5D56] font-medium flex items-center gap-1"
+            >
+              <span>View all</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          <div className="space-y-2">
-            {assessments.map(asm => {
-              const subject = users.find(u => u.id === asm.subjectUserId);
-              const asmAssignments = assignments.filter(a => a.assessmentId === asm.assessmentId);
-              const selfAsg = asmAssignments.find(a => a.respondentType === 'SELF');
-              const peers = asmAssignments.filter(a => a.respondentType === 'PEER');
-              const peersCompleted = peers.filter(p => p.status === 'COMPLETED').length;
+          <div className="overflow-x-auto no-scrollbar -mx-6 px-6">
+            <table className="w-full text-left border-collapse min-w-[580px]">
+              <thead>
+                <tr className="border-b border-[#E3E6EB] text-[12px] font-semibold text-[#556070] uppercase tracking-wider">
+                  <th className="pb-3 font-medium">Leader</th>
+                  <th className="pb-3 font-medium">Self-assessment</th>
+                  <th className="pb-3 font-medium">Peer feedback</th>
+                  <th className="pb-3 font-medium">Status</th>
+                  <th className="pb-3 font-medium text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E3E6EB] text-[14px]">
+                {assessments.map(asm => {
+                  const subject = users.find(u => u.id === asm.subjectUserId);
+                  const asmAssignments = assignments.filter(a => a.assessmentId === asm.assessmentId);
+                  const selfAsg = asmAssignments.find(a => a.respondentType === 'SELF');
+                  const peers = asmAssignments.filter(a => a.respondentType === 'PEER');
+                  const peersCompleted = peers.filter(p => p.status === 'COMPLETED').length;
 
-              return (
-                <div
-                  key={asm.assessmentId}
-                  className="bg-slate-50/80 rounded-lg p-2 sm:p-2.5 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50 transition"
-                >
-                  <div className="space-y-0.5">
-                    <div className="font-semibold text-slate-900 text-xs sm:text-sm">
-                      {subject?.firstName} {subject?.lastName}
-                    </div>
-                    <div className="text-slate-500 text-[11px]">
-                      SELF: <span className="font-medium text-slate-700">{selfAsg?.status || 'PENDING'}</span> • Peers: {peersCompleted} / {peers.length} completed
-                    </div>
-                  </div>
+                  const selfAnswers = selfAsg
+                    ? responses.filter(r => r.assignmentId === selfAsg.assignmentId && r.responseValue !== 'UNANSWERED').length
+                    : 0;
+                  const selfPercent = Math.min(100, Math.round((selfAnswers / totalQuestionCount) * 100));
+                  const isCompleted = asm.status === 'COMPLETED' || selfPercent === 100;
 
-                  <div className="flex items-center space-x-2">
-                    <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
-                        asm.status === 'COMPLETED'
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          : asm.status === 'AWAITING_PEER_FEEDBACK'
-                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                          : 'bg-blue-50 text-blue-800 border border-blue-200'
-                      }`}
-                    >
-                      {asm.status === 'AWAITING_PEER_FEEDBACK' ? 'Awaiting Peers' : asm.status}
-                    </span>
-                    <button
-                      onClick={() => onNavigate('admin-assessments')}
-                      className="p-1 text-slate-400 hover:text-slate-700"
-                    >
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                  const leaderName = subject
+                    ? `${subject.firstName} ${subject.lastName}`
+                    : asm.title;
+                  const leaderEmail = subject?.email || 'leader@meridian-tech.io';
+                  const initials = subject
+                    ? `${subject.firstName[0]}${subject.lastName[0]}`
+                    : 'LD';
+
+                  return (
+                    <tr key={asm.assessmentId} className="hover:bg-[#F5F6F8]/60 transition-colors">
+                      {/* Leader with avatar + email */}
+                      <td className="py-4 pr-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-[#1A2640] text-white font-semibold text-xs flex items-center justify-center shrink-0">
+                            {initials}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-[#0B1324]">{leaderName}</div>
+                            <div className="text-[12px] text-[#556070]">{leaderEmail}</div>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Self-assessment progress bar */}
+                      <td className="py-4 pr-3 min-w-[140px]">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[12px]">
+                            <span className="text-[#556070]">{selfAnswers} / 150</span>
+                            <span className="font-semibold text-[#0B1324]">{selfPercent}%</span>
+                          </div>
+                          <div className="w-full h-1.5 bg-[#EEF0F3] rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-[#0F766E] rounded-full"
+                              style={{ width: `${selfPercent}%` }}
+                            />
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Peer feedback */}
+                      <td className="py-4 pr-3 text-[13px] text-[#556070]">
+                        <span className="font-medium text-[#0B1324]">{peersCompleted}</span> of {peers.length} completed
+                      </td>
+
+                      {/* Status pill */}
+                      <td className="py-4 pr-3">
+                        <span
+                          className={
+                            isCompleted
+                              ? 'pill-completed'
+                              : asm.status === 'AWAITING_PEER_FEEDBACK'
+                              ? 'pill-warning'
+                              : selfAnswers > 0
+                              ? 'pill-in-progress'
+                              : 'pill-not-started'
+                          }
+                        >
+                          {isCompleted
+                            ? 'Completed'
+                            : asm.status === 'AWAITING_PEER_FEEDBACK'
+                            ? 'Awaiting peers'
+                            : selfAnswers > 0
+                            ? 'In progress'
+                            : 'Not started'}
+                        </span>
+                      </td>
+
+                      {/* View report link */}
+                      <td className="py-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('admin-assessments')}
+                          className="text-[13px] text-[#0F766E] hover:text-[#0B5D56] font-medium inline-flex items-center gap-1"
+                        >
+                          <span>View report</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
 
-        {/* Quick Nav Shortcut Card */}
-        <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl p-3.5 sm:p-4 text-white shadow-2xs flex flex-col justify-between space-y-3 border border-slate-700/60">
-          <div className="space-y-1">
-            <div className="text-teal-400 text-[10px] font-semibold uppercase tracking-wider font-mono">
-              Kindlytics Engine
+        {/* Right: Needs Attention & Weights & Calibration Card (lg:col-span-4) */}
+        <div className="lg:col-span-4 space-y-6">
+          {/* Needs attention list */}
+          <div className="bg-white border border-[#E3E6EB] rounded-[12px] p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <AlertTriangle className="w-4 h-4 text-[#8A4307]" />
+              <h3 className="text-[16px] font-semibold text-[#0B1324]">
+                Needs attention
+              </h3>
             </div>
-            <h3 className="font-serif font-bold text-sm sm:text-base text-white">
-              Weighting & Calibration
-            </h3>
-            <p className="text-[11px] text-slate-300 leading-relaxed">
-              Adjust priority values (P1 through P5) and configure normalization matrices across the Version 3 hierarchy.
-            </p>
+
+            {attentionItems.length === 0 ? (
+              <p className="text-[13px] text-[#556070]">
+                All active assessments are currently progressing on schedule.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {attentionItems.map(item => (
+                  <div
+                    key={item.id}
+                    className="p-3 rounded-lg border border-[#FDF1E3] bg-[#FDF1E3]/50 flex items-start gap-2.5"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-[#8A4307] mt-1.5 shrink-0" />
+                    <div className="flex-1">
+                      <div className="text-[13px] font-semibold text-[#0B1324]">
+                        {item.leaderName}
+                      </div>
+                      <div className="text-[12px] text-[#8A4307] mt-0.5">
+                        {item.issue}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          <button
-            onClick={() => onNavigate('admin-weightings')}
-            className="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-teal-500 hover:bg-teal-400 text-slate-950 transition flex items-center justify-center space-x-1.5 font-medium shadow-2xs"
+          {/* Dark Weights & Calibration Card linking to Configuration */}
+          <div
+            onClick={() => onNavigate('admin-weights')}
+            className="bg-[#0B1324] border border-[#1A2640] rounded-[12px] p-6 text-white cursor-pointer hover:border-[#0F766E]/50 transition-colors group"
           >
-            <span>Weights & Configurations</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+            <div className="text-[12px] font-semibold text-[#0F766E] uppercase tracking-wider mb-2">
+              Kindlytics Engine
+            </div>
+            <h3 className="text-[18px] font-semibold text-white mb-2 group-hover:text-[#E3F2EF] transition-colors">
+              Weights & calibration
+            </h3>
+            <p className="text-[13px] text-[#AAB3C2] leading-relaxed mb-5">
+              Review priority weighting matrices (P1 to P5) and calculated values across all 18 core behavioural indicators.
+            </p>
+
+            <button
+              type="button"
+              onClick={e => {
+                e.stopPropagation();
+                onNavigate('admin-weights');
+              }}
+              className="w-full h-[40px] px-4 rounded-lg bg-[#0F766E] hover:bg-[#0B5D56] text-white text-[13px] font-medium flex items-center justify-center gap-2 transition-colors"
+            >
+              <span>Configure weights</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
     </div>

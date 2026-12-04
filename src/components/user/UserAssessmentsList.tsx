@@ -23,11 +23,11 @@ export const UserAssessmentsList: React.FC<UserAssessmentsListProps> = ({
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
             Assessments Portfolio
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Section 40: Unified workspace displaying both SELF and PEER leadership assignments
+            Unified workspace displaying your assigned leadership evaluations
           </p>
         </div>
       </div>
@@ -52,7 +52,7 @@ export const UserAssessmentsList: React.FC<UserAssessmentsListProps> = ({
             >
               <div className="space-y-2.5 flex-1">
                 {/* Title without truncation */}
-                <h3 className="font-serif font-bold text-lg sm:text-xl text-slate-900 leading-snug">
+                <h3 className="font-semibold text-lg sm:text-xl text-slate-900 leading-snug">
                   {isSelf
                     ? 'Your CXO Leadership Assessment'
                     : `Leadership Feedback for ${subject?.firstName || 'Peer'} ${subject?.lastName || ''}`}
@@ -102,11 +102,12 @@ export const UserAssessmentsList: React.FC<UserAssessmentsListProps> = ({
 
                 {isCompleted ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center space-x-1.5 text-xs text-emerald-700 font-semibold px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div className="flex items-center space-x-1.5 text-xs text-emerald-700 font-semibold px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
                       <CheckCircle2 className="w-4 h-4" />
                       <span>Submitted (150/150)</span>
                     </div>
-                    {asm && (
+                    {/* Only show View Report button for administrators */}
+                    {currentUser.systemRole === 'ADMIN' && asm && (
                       <button
                         onClick={() => onViewReport(asm.assessmentId)}
                         className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center space-x-1.5 shadow-xs"

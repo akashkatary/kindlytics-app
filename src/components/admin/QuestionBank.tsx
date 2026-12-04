@@ -302,7 +302,7 @@ export const QuestionBank: React.FC<QuestionBankProps> = ({ embedded = false }) 
           <div className="text-[11px] font-semibold uppercase tracking-wider text-teal-700 font-mono">
             Diagnostic Taxonomy Core
           </div>
-          <h1 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
             Question Bank Master Repository
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -1020,7 +1020,7 @@ export const QuestionBank: React.FC<QuestionBankProps> = ({ embedded = false }) 
                 <span className="text-xs text-slate-400 font-mono">
                   ({editingQuestion.questionId})
                 </span>
-                <h3 className="font-serif font-bold text-base sm:text-lg text-slate-900 ml-1">
+                <h3 className="font-semibold text-base sm:text-lg text-slate-900 ml-1">
                   Edit Question & Weights
                 </h3>
               </div>

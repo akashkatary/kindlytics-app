@@ -31,10 +31,9 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange 
 
   const isAdmin = currentUser.systemRole === 'ADMIN';
 
-  // User Navigation Tabs (Report tab moved to Admin)
+  // User Navigation Tabs (Home and Profile)
   const userTabs: TabItem[] = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'assessments', label: 'Assessments', icon: FileCheck2 },
     { id: 'profile', label: 'Profile', icon: User },
   ];
 
@@ -58,7 +57,11 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange 
               const Icon = tab.icon;
               const isActive =
                 currentTab === tab.id ||
-                (tab.id === 'admin-assessments' && currentTab === 'admin-reports');
+                (tab.id === 'admin-assessments' && currentTab === 'admin-reports') ||
+                (tab.id === 'admin-weightings' &&
+                  (currentTab === 'admin-weights' ||
+                    currentTab === 'admin-questions' ||
+                    currentTab === 'admin-weightings-weights'));
               return (
                 <button
                   key={tab.id}

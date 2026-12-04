@@ -2,17 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   ArrowLeft,
-  ArrowRight,
-  Save,
-  CheckCircle2,
-  Users,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
-  Info,
+  CheckCircle2,
   Check,
-  X,
-  AlertCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { BinaryResponse } from '../../types';
 
@@ -27,7 +21,6 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({
   assignmentId,
   onBack,
   onComplete,
-  onOpenPeerInviteModal,
 }) => {
   const {
     currentUser,
@@ -37,16 +30,15 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({
     responses,
     saveResponse,
     setAssignmentPage,
-    canInvitePeers,
-    simulateFillAssessment,
+    users,
   } = useApp();
 
   const assignment = assignments.find(a => a.assignmentId === assignmentId);
   const assessment = assignment ? assessments.find(a => a.assessmentId === assignment.assessmentId) : null;
-  const subjectUser = useApp().users.find(u => u.id === assessment?.subjectUserId);
+  const subjectUser = assessment ? users.find(u => u.id === assessment.subjectUserId) : null;
 
   const [currentPage, setCurrentPage] = useState<number>(assignment?.currentPage || 1);
-  const [saveToast, setSaveToast] = useState(false);
+  const [saveIndicator, setSaveIndicator] = useState(false);
 
   useEffect(() => {
     if (assignment?.currentPage) {
@@ -56,8 +48,13 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({
 
   if (!assignment || !assessment || !currentUser) {
     return (
-      <div className="p-8 text-center text-slate-600">
-        Assessment assignment not found.
+      <div className="min-h-screen bg-[#F5F6F8] flex items-center justify-center p-6 text-center">
+        <div className="bg-white border border-[#E3E6EB] rounded-[12px] p-8 max-w-md w-full">
+          <p className="text-[#0B1324] font-semibold mb-4">Assessment assignment not found.</p>
+          <button type="button" onClick={onBack} className="btn-secondary">
+            Return to home
+          </button>
+        </div>
       </div>
     );
   }
@@ -81,25 +78,30 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({
     return map;
   }, [responses, assignmentId]);
 
-  // Answered stats
+  // Overall answered stats
   const answeredCount = questions.filter(q => {
     if (!q) return false;
     const val = responseMap.get(q.questionId);
     return val === 'YES' || val === 'NO';
   }).length;
 
-  const percentComplete = Math.round((answeredCount / totalQuestions) * 100);
-  const remainingCount = totalQuestions - answeredCount;
+  const percentComplete = Math.min(100, Math.round((answeredCount / totalQuestions) * 100));
+
+  // Current page answered count
+  const pageAnsweredCount = pageQuestions.filter(q => {
+    if (!q) return false;
+    const val = responseMap.get(q.questionId);
+    return val === 'YES' || val === 'NO';
+  }).length;
 
   // Handle immediate autosave on Yes/No click
   const handleSelectResponse = (questionId: string, value: 'YES' | 'NO') => {
     const currentVal = responseMap.get(questionId);
-    // Allow toggle or change
     const nextVal = currentVal === value ? 'UNANSWERED' : value;
     saveResponse(assessment.assessmentId, assignmentId, questionId, nextVal);
 
-    setSaveToast(true);
-    setTimeout(() => setSaveToast(false), 1200);
+    setSaveIndicator(true);
+    setTimeout(() => setSaveIndicator(false), 1000);
   };
 
   const handleNextPage = () => {
@@ -120,233 +122,279 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({
     }
   };
 
+  const handleJumpToPage = (pageNum: number) => {
+    setCurrentPage(pageNum);
+    setAssignmentPage(assignmentId, pageNum);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSubmit = () => {
     onComplete(assignmentId);
   };
 
-  return (
-    <div className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-3.5 sm:space-y-4">
-      {/* Concise Top Header & Context - Title fits without truncation, tags & actions on another line */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3 sm:p-4 space-y-2.5">
-        <div className="flex items-start space-x-2.5">
-          <button
-            onClick={onBack}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition shrink-0 mt-0.5"
-            title="Return to Dashboard"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div className="flex-1 min-w-0 space-y-2">
-            {/* Title - fits without truncation */}
-            <h1 className="font-serif font-bold text-base sm:text-lg text-slate-900 leading-snug">
-              {isSelf ? 'Leadership Assessment' : `Leadership Feedback for ${subjectUser?.firstName || 'Peer'} ${subjectUser?.lastName || ''}`}
-            </h1>
+  const assessmentDisplayName = isSelf
+    ? 'Leadership Diagnostic · Self-assessment'
+    : `Leadership Diagnostic · Peer feedback for ${subjectUser?.firstName || 'Colleague'} ${subjectUser?.lastName || ''}`;
 
-            {/* Tags and Action Icons on another line */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <div className="flex items-center space-x-2">
-                <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded shrink-0 ${
-                    isSelf
-                      ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                      : 'bg-indigo-50 text-indigo-800 border border-indigo-200'
-                  }`}
-                >
-                  {isSelf ? 'SELF DIAGNOSTIC' : `PEER FEEDBACK (${assignment.relationship || 'PEER'})`}
-                </span>
-                <span className="text-slate-300">•</span>
-                <span className="text-[11px] text-slate-500 font-mono">150 Questions</span>
+  return (
+    <div className="min-h-screen bg-[#F5F6F8] flex flex-col font-sans text-[#0B1324]">
+      {/* ======================================================== */}
+      {/* TOP BAR: Exit, Assessment Name, Saved State & Progress   */}
+      {/* ======================================================== */}
+      <header className="sticky top-0 z-40 bg-white border-b border-[#E3E6EB]">
+        <div className="max-w-[1260px] mx-auto px-4 sm:px-6 h-[56px] lg:h-[52px] flex items-center justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={onBack}
+              className="h-[36px] px-3 rounded-lg border border-[#D5DAE1] bg-white text-[13px] font-medium text-[#0B1324] hover:bg-[#F5F6F8] transition-colors flex items-center gap-1.5 shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4 text-[#556070]" />
+              <span>Exit</span>
+            </button>
+            <div className="hidden sm:block h-5 w-[1px] bg-[#E3E6EB] shrink-0" />
+            <h1 className="text-[14px] sm:text-[15px] font-semibold text-[#0B1324] truncate max-w-[200px] sm:max-w-md">
+              {assessmentDisplayName}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-4 shrink-0">
+            <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#556070]">
+              <span className="w-2 h-2 rounded-full bg-[#0F766E]" />
+              <span className="hidden sm:inline">All changes saved</span>
+              <span className="sm:hidden">Saved</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Thin full-width progress bar directly beneath top bar */}
+        <div className="w-full h-1 bg-[#EEF0F3]">
+          <div
+            className="h-full bg-[#0F766E] transition-all duration-300"
+            style={{ width: `${percentComplete}%` }}
+          />
+        </div>
+      </header>
+
+      {/* ======================================================== */}
+      {/* MAIN CONTAINER: Main column + Right navigation column    */}
+      {/* ======================================================== */}
+      <div className="max-w-[1260px] w-full mx-auto px-4 sm:px-6 py-4 lg:py-4 flex-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Main Column (lg:col-span-9) */}
+          <div className="lg:col-span-9 space-y-3">
+            {/* Compact Page Header */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1">
+              <div>
+                <div className="text-[11px] font-semibold text-[#0F766E] uppercase tracking-wider">
+                  Page {currentPage} of {totalPages} · Questions {startIndex + 1}–{endIndex}
+                </div>
+                <h2 className="text-[18px] sm:text-[20px] font-semibold text-[#0B1324] tracking-tight leading-snug">
+                  Behavioural diagnostic traits
+                </h2>
+              </div>
+              <p className="text-[13px] text-[#556070] sm:text-right">
+                {isSelf
+                  ? 'Select Yes if the trait describes you, or No if it does not.'
+                  : `Select Yes if the trait describes ${subjectUser?.firstName || 'this colleague'}, or No if it does not.`}
+              </p>
+            </div>
+
+            {/* Questions Grid: 1 column on mobile, 2 columns (5 rows) on tablet/laptop/desktop */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {pageQuestions.map((q, idx) => {
+                if (!q) return null;
+                const globalIndex = startIndex + idx + 1;
+                const currentVal = responseMap.get(q.questionId);
+                const isYes = currentVal === 'YES';
+                const isNo = currentVal === 'NO';
+                const questionLabel = q.questionName || `Ques${q.sequence}`;
+
+                return (
+                  <div
+                    key={q.questionId}
+                    className="bg-white border border-[#E3E6EB] rounded-[10px] px-4 py-3 md:py-2.5 md:min-h-[60px] flex flex-col md:flex-row md:items-center justify-between gap-2.5 transition-colors hover:border-[#C2C8D2]"
+                  >
+                    {/* Question Word/Phrase and Question Number */}
+                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                      {/* Geist Mono ONLY for question number */}
+                      <span className="font-mono text-[13px] font-semibold text-[#7D8899] shrink-0 min-w-[24px]">
+                        {String(globalIndex).padStart(2, '0')}.
+                      </span>
+                      <p className="text-[14px] sm:text-[15px] font-medium text-[#0B1324] leading-snug">
+                        {questionLabel}
+                      </p>
+                    </div>
+
+                    {/* Yes / No Toggle Buttons: Full width 44px on mobile, compact inline on desktop */}
+                    <div className="grid grid-cols-2 md:flex md:items-center gap-1.5 shrink-0 w-full md:w-auto">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectResponse(q.questionId, 'YES')}
+                        className={`h-[44px] md:h-[36px] px-3.5 rounded-lg text-[13px] font-medium transition-all flex items-center justify-center gap-1 min-w-[58px] ${
+                          isYes
+                            ? 'bg-[#0F766E] text-white shadow-xs'
+                            : 'bg-white border border-[#D5DAE1] text-[#0B1324] hover:bg-[#F5F6F8]'
+                        }`}
+                      >
+                        {isYes && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                        <span>Yes</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSelectResponse(q.questionId, 'NO')}
+                        className={`h-[44px] md:h-[36px] px-3.5 rounded-lg text-[13px] font-medium transition-all flex items-center justify-center gap-1 min-w-[58px] ${
+                          isNo
+                            ? 'bg-[#0F766E] text-white shadow-xs'
+                            : 'bg-white border border-[#D5DAE1] text-[#0B1324] hover:bg-[#F5F6F8]'
+                        }`}
+                      >
+                        {isNo && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                        <span>No</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Footer Pagination & Submit Controls */}
+            <div className="bg-white border border-[#E3E6EB] rounded-[12px] px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handlePrevPage}
+                disabled={currentPage === 1}
+                className="btn-secondary h-[44px] md:h-[40px] w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Previous page</span>
+              </button>
+
+              <div className="text-[13px] font-medium text-[#556070] text-center">
+                <span className="font-semibold text-[#0B1324]">{pageAnsweredCount}</span> of 10 answered on this page
               </div>
 
-              {/* Action Icons and Controls */}
-              <div className="flex items-center space-x-1.5 shrink-0">
-                {isSelf && canInvitePeers(assessment.assessmentId) && (
+              <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                {currentPage < totalPages && (
                   <button
-                    onClick={() => onOpenPeerInviteModal(assessment.assessmentId)}
-                    className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition shadow-2xs"
+                    type="button"
+                    onClick={handleNextPage}
+                    className="btn-primary h-[44px] md:h-[40px] w-full sm:w-auto"
                   >
-                    <Users className="w-3.5 h-3.5 text-teal-600" />
-                    <span>Invite Peers</span>
+                    <span>Next page</span>
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => simulateFillAssessment(assignmentId, 'YES')}
-                  className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition shadow-2xs"
-                  title="Autofill all 150 answers to YES"
-                >
-                  <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
-                  <span>Autofill "Yes"</span>
-                </button>
+                {(currentPage === totalPages || answeredCount === totalQuestions) && (
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    className={`${
+                      currentPage === totalPages ? 'btn-primary' : 'btn-secondary'
+                    } h-[44px] md:h-[40px] w-full sm:w-auto`}
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Submit assessment</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
 
-                <button
-                  type="button"
-                  onClick={() => simulateFillAssessment(assignmentId, 'NO')}
-                  className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-semibold transition shadow-2xs"
-                  title="Autofill all 150 answers to NO"
-                >
-                  <X className="w-3 h-3 text-slate-500 stroke-[3]" />
-                  <span>Autofill "No"</span>
-                </button>
+          {/* Right Column (lg:col-span-3, stacks below on mobile) */}
+          <div className="lg:col-span-3 space-y-3">
+            {/* Overall Progress Card */}
+            <div className="bg-white border border-[#E3E6EB] rounded-[12px] p-4">
+              <div className="text-[11px] font-semibold text-[#556070] uppercase tracking-wider mb-1">
+                Overall progress
+              </div>
+
+              <div className="flex items-baseline justify-between mb-2">
+                <span className="text-[26px] font-bold text-[#0B1324] leading-none">
+                  {percentComplete}%
+                </span>
+                <span className="text-[12px] text-[#556070]">
+                  {answeredCount} of {totalQuestions} answered
+                </span>
+              </div>
+
+              <div className="w-full h-1.5 bg-[#EEF0F3] rounded-full overflow-hidden mb-3.5">
+                <div
+                  className="h-full bg-[#0F766E] rounded-full transition-all duration-300"
+                  style={{ width: `${percentComplete}%` }}
+                />
+              </div>
+
+              {/* 5x3 Grid of Page Buttons */}
+              <div>
+                <div className="text-[12px] font-semibold text-[#0B1324] mb-2">
+                  Assessment pages
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {Array.from({ length: totalPages }).map((_, i) => {
+                    const pageNum = i + 1;
+                    const pStart = i * questionsPerPage;
+                    const pQuestions = questions.slice(pStart, pStart + questionsPerPage);
+                    const isPageComplete =
+                      pQuestions.length > 0 &&
+                      pQuestions.every(q => {
+                        const val = responseMap.get(q.questionId);
+                        return val === 'YES' || val === 'NO';
+                      });
+
+                    const isCurrent = currentPage === pageNum;
+
+                    let buttonClass = 'border border-[#E3E6EB] text-[#556070] hover:bg-[#F5F6F8]';
+                    if (isCurrent) {
+                      buttonClass = 'bg-[#0B1324] text-white font-semibold border border-[#0B1324]';
+                    } else if (isPageComplete) {
+                      buttonClass = 'bg-[#E3F2EF] text-[#0F766E] border border-[#0F766E]/30 font-medium';
+                    }
+
+                    return (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => handleJumpToPage(pageNum)}
+                        className={`h-[34px] rounded-lg text-[12px] transition-colors flex items-center justify-center ${buttonClass}`}
+                        title={`Go to page ${pageNum} (${isPageComplete ? 'Completed' : 'Pending'})`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-3 pt-2.5 border-t border-[#E3E6EB] flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-[#556070]">
+                <span className="flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded bg-[#0B1324]" /> Current
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded bg-[#E3F2EF] border border-[#0F766E]/40" /> Complete
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded border border-[#E3E6EB]" /> To do
+                </span>
+              </div>
+            </div>
+
+            {/* Confidentiality Card */}
+            <div className="bg-white border border-[#E3E6EB] rounded-[12px] p-4">
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+                <div className="text-[12px] text-[#556070] leading-relaxed">
+                  <span className="font-semibold text-[#0B1324] block mb-0.5">
+                    Confidential & calibrated
+                  </span>
+                  Responses are processed through Kindlytics normative scoring. Individual ratings remain private and protected under enterprise evaluation guidelines.
+                </div>
               </div>
             </div>
           </div>
         </div>
-
-        {/* Concise Progress Summary & Bar */}
-        <div className="space-y-1.5 pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between text-xs text-slate-600">
-            <div className="font-medium text-slate-800 flex items-center space-x-1.5">
-              <span>Questions {startIndex + 1}–{endIndex} of {totalQuestions}</span>
-              <span className="text-slate-400">•</span>
-              <span className="text-slate-500 font-mono text-[11px]">Page {currentPage} of {totalPages}</span>
-            </div>
-            <div className="flex items-center space-x-2 text-[11px]">
-              <span className="font-bold text-slate-900">{percentComplete}% Complete</span>
-              <span className="text-slate-400">({answeredCount}/{totalQuestions})</span>
-              <span className="inline-flex items-center space-x-1 text-slate-400 ml-1">
-                <span className={`w-1.5 h-1.5 rounded-full ${saveToast ? 'bg-emerald-500 animate-ping' : 'bg-emerald-500'}`} />
-                <span className="hidden sm:inline">{saveToast ? 'Saved' : 'Autosaved'}</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-            <div
-              className="bg-teal-600 h-1.5 rounded-full transition-all duration-300"
-              style={{ width: `${percentComplete}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Questions Section (10 per page) with light grey line just above buttons */}
-      <div className="space-y-3">
-        {pageQuestions.map((q, idx) => {
-          if (!q) return null;
-          const globalIndex = startIndex + idx + 1;
-          const currentVal = responseMap.get(q.questionId);
-          const isYes = currentVal === 'YES';
-          const isNo = currentVal === 'NO';
-          const isAnswered = isYes || isNo;
-          const statementText = isSelf ? q.selfQuestionText : q.peerQuestionText;
-
-          return (
-            <div
-              key={q.questionId}
-              className={`bg-white rounded-xl border p-4 transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-6 ${
-                isAnswered
-                  ? 'border-slate-200/90 shadow-2xs'
-                  : 'border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              {/* Main Question */}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm sm:text-base text-slate-900 font-medium leading-relaxed">
-                  <span className="font-semibold text-slate-500 mr-2">{globalIndex}.</span>
-                  {statementText || q.questionName || `Question ${globalIndex}`}
-                </p>
-              </div>
-
-              {/* YES and NO Buttons */}
-              <div className="flex items-center space-x-2 shrink-0 justify-end">
-                <button
-                  type="button"
-                  onClick={() => handleSelectResponse(q.questionId, 'YES')}
-                  className={`min-w-[76px] sm:min-w-[80px] py-2 px-4 rounded-lg text-xs font-bold tracking-wider transition-all flex items-center justify-center space-x-1.5 active:scale-95 ${
-                    isYes
-                      ? 'bg-slate-900 text-white shadow-xs ring-2 ring-slate-900 ring-offset-1'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {isYes && <Check className="w-3.5 h-3.5 text-teal-400 stroke-[3]" />}
-                  <span>YES</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectResponse(q.questionId, 'NO')}
-                  className={`min-w-[76px] sm:min-w-[80px] py-2 px-4 rounded-lg text-xs font-bold tracking-wider transition-all flex items-center justify-center space-x-1.5 active:scale-95 ${
-                    isNo
-                      ? 'bg-slate-900 text-white shadow-xs ring-2 ring-slate-900 ring-offset-1'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {isNo && <Check className="w-3.5 h-3.5 text-teal-400 stroke-[3]" />}
-                  <span>NO</span>
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Pagination & Completion Bar (Section 24) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
-        {/* Previous Button */}
-        <button
-          onClick={handlePrevPage}
-          disabled={currentPage === 1}
-          className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none text-xs font-semibold transition"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          <span>Previous</span>
-        </button>
-
-        {/* Page Jump Selector */}
-        <div className="flex items-center space-x-1 overflow-x-auto max-w-full px-2 py-1">
-          {Array.from({ length: totalPages }).map((_, i) => {
-            const pageNum = i + 1;
-            const pStart = i * questionsPerPage;
-            const pQuestions = questions.slice(pStart, pStart + questionsPerPage);
-            const pAnswered = pQuestions.length > 0 && pQuestions.every(q => {
-              if (!q) return false;
-              const val = responseMap.get(q.questionId);
-              return val === 'YES' || val === 'NO';
-            });
-
-            return (
-              <button
-                key={pageNum}
-                onClick={() => {
-                  setCurrentPage(pageNum);
-                  setAssignmentPage(assignmentId, pageNum);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className={`w-7 h-7 rounded-lg text-xs font-mono font-medium transition ${
-                  currentPage === pageNum
-                    ? 'bg-slate-900 text-white font-bold'
-                    : pAnswered
-                    ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-                title={`Jump to Page ${pageNum}`}
-              >
-                {pageNum}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Next / Submit Button */}
-        {currentPage < totalPages ? (
-          <button
-            onClick={handleNextPage}
-            className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-xs"
-          >
-            <span>Save & Continue</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        ) : (
-          <button
-            onClick={handleSubmit}
-            className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition shadow-md"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Complete Assessment</span>
-          </button>
-        )}
       </div>
     </div>
   );

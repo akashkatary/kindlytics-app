@@ -913,7 +913,7 @@ export const CalculatedValuesSection: React.FC = () => {
         <div className="bg-white rounded-xl border border-slate-300 shadow-xs p-4 sm:p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
             <div>
-              <h3 className="font-serif font-bold text-base text-slate-900">
+              <h3 className="font-semibold text-base text-slate-900">
                 Formula & Logic Specification
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">

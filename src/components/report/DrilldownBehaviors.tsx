@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { CompositeBehaviourScore } from '../../types';
 import { COMPOSITE_BEHAVIOURS, SUMMARY_CHARACTERISTICS, KEY_CHARACTERISTICS } from '../../data/taxonomy';
-import { ChevronDown, ChevronRight, Check, X, Sparkles, Filter } from 'lucide-react';
 
 interface DrilldownBehaviorsProps {
   cbScores: CompositeBehaviourScore[];
@@ -13,7 +12,15 @@ export const DrilldownBehaviors: React.FC<DrilldownBehaviorsProps> = ({
   peerCBScores,
 }) => {
   const [filterKC, setFilterKC] = useState<string>('ALL');
-  const [expandedCB, setExpandedCB] = useState<string | null>(null);
+
+  const formatOrdinal = (n: number) => {
+    const j = n % 10;
+    const k = n % 100;
+    if (j === 1 && k !== 11) return `${n}st`;
+    if (j === 2 && k !== 12) return `${n}nd`;
+    if (j === 3 && k !== 13) return `${n}rd`;
+    return `${n}th`;
+  };
 
   const filteredCBs = cbScores.filter(cb => {
     if (filterKC === 'ALL') return true;
@@ -23,23 +30,24 @@ export const DrilldownBehaviors: React.FC<DrilldownBehaviorsProps> = ({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-serif font-bold text-base text-slate-900">
-            18 Composite Behaviour Dimensions
+          <h3 className="font-semibold text-[18px] text-[#0B1324]">
+            18 Composite behaviour dimensions
           </h3>
-          <p className="text-xs text-slate-500">
-            Granular behavioural indicators measured through 150 diagnostic statements
+          <p className="text-[13px] text-[#556070] mt-0.5">
+            Granular behavioural indicators measured through 150 diagnostic statements.
           </p>
         </div>
 
-        <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl text-xs font-medium">
+        <div className="flex items-center gap-1.5 bg-[#F5F6F8] p-1 rounded-lg border border-[#E3E6EB] text-[13px] font-medium overflow-x-auto no-scrollbar">
           <button
+            type="button"
             onClick={() => setFilterKC('ALL')}
-            className={`px-3 py-1 rounded-lg transition ${
-              filterKC === 'ALL' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
+            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap ${
+              filterKC === 'ALL' ? 'bg-white text-[#0B1324] font-semibold border border-[#E3E6EB]' : 'text-[#556070] hover:text-[#0B1324]'
             }`}
           >
             All 18
@@ -47,9 +55,10 @@ export const DrilldownBehaviors: React.FC<DrilldownBehaviorsProps> = ({
           {KEY_CHARACTERISTICS.map(kc => (
             <button
               key={kc.id}
+              type="button"
               onClick={() => setFilterKC(kc.id)}
-              className={`px-3 py-1 rounded-lg transition ${
-                filterKC === kc.id ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap ${
+                filterKC === kc.id ? 'bg-white text-[#0B1324] font-semibold border border-[#E3E6EB]' : 'text-[#556070] hover:text-[#0B1324]'
               }`}
             >
               {kc.name.split(' ')[0]}
@@ -59,51 +68,49 @@ export const DrilldownBehaviors: React.FC<DrilldownBehaviorsProps> = ({
       </div>
 
       {/* Grid of 18 Composite Behaviours */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredCBs.map(cb => {
           const meta = COMPOSITE_BEHAVIOURS.find(c => c.id === cb.id);
           const sc = SUMMARY_CHARACTERISTICS.find(s => s.id === meta?.parentId);
-          const kc = KEY_CHARACTERISTICS.find(k => k.id === sc?.parentId);
           const peerCB = peerCBScores?.find(p => p.id === cb.id);
-          const isExpanded = expandedCB === cb.id;
 
           return (
             <div
               key={cb.id}
-              className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between"
+              className="bg-white rounded-[12px] border border-[#E3E6EB] p-5 hover:border-[#C2C8D2] transition-colors flex flex-col justify-between"
             >
               <div className="space-y-2">
                 {/* Header tags */}
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                  <span className="text-[11px] font-medium uppercase px-2 py-0.5 rounded bg-[#F5F6F8] text-[#556070]">
                     {sc?.name}
                   </span>
-                  <div className="flex items-center space-x-1.5">
-                    <span className="text-xs font-bold font-mono text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
-                      {cb.percentile}th %ile
+                  <div className="flex items-center gap-1.5">
+                    <span className="pill-completed">
+                      {formatOrdinal(cb.percentile)}
                     </span>
                     {peerCB && (
-                      <span className="text-xs font-bold font-mono text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                        {peerCB.percentile}th P
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+                        Peer: {formatOrdinal(peerCB.percentile)}
                       </span>
                     )}
                   </div>
                 </div>
 
                 {/* Name */}
-                <h4 className="font-serif font-bold text-base text-slate-900">
+                <h4 className="font-semibold text-[16px] text-[#0B1324] pt-1">
                   {cb.name}
                 </h4>
 
-                <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                <p className="text-[13px] text-[#556070] line-clamp-2 leading-relaxed">
                   {meta?.description}
                 </p>
 
                 {/* Progress bar */}
-                <div className="space-y-1 pt-1">
-                  <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                <div className="space-y-1 pt-1.5">
+                  <div className="w-full bg-[#EEF0F3] rounded-full h-1.5 overflow-hidden">
                     <div
-                      className="bg-teal-600 h-1.5 rounded-full"
+                      className="bg-[#0F766E] h-1.5 rounded-full"
                       style={{ width: `${cb.percentile}%` }}
                     />
                   </div>
@@ -111,14 +118,14 @@ export const DrilldownBehaviors: React.FC<DrilldownBehaviorsProps> = ({
               </div>
 
               {/* Bottom Details & Counts */}
-              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                <div className="flex items-center space-x-2">
-                  <span className="text-emerald-700 font-medium">{cb.yesCount} YES</span>
+              <div className="mt-4 pt-3 border-t border-[#E3E6EB] flex items-center justify-between text-[12px] text-[#556070]">
+                <div className="flex items-center gap-2">
+                  <span className="text-[#0F766E] font-medium">{cb.yesCount} YES</span>
                   <span>•</span>
-                  <span className="text-slate-500">{cb.noCount} NO</span>
+                  <span className="text-[#556070]">{cb.noCount} NO</span>
                 </div>
-                <span className="font-mono text-slate-400">
-                  {cb.answeredCount}/{cb.totalQuestions} items
+                <span>
+                  {cb.answeredCount} / {cb.totalQuestions} items
                 </span>
               </div>
             </div>

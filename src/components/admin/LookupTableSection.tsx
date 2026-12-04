@@ -176,7 +176,7 @@ export const LookupTableSection: React.FC = () => {
             <div className="p-1.5 bg-teal-50 text-teal-700 rounded-lg">
               <Table className="w-4 h-4" />
             </div>
-            <h2 className="font-serif font-bold text-lg text-slate-900">
+            <h2 className="font-semibold text-lg text-slate-900">
               Lookup Table
             </h2>
             <span className="text-[11px] font-mono font-medium px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md">
@@ -308,7 +308,7 @@ export const LookupTableSection: React.FC = () => {
         {(activeTab === 'BOTH' || activeTab === 'POSITIVE') && (
           <div className="border border-slate-300 rounded-xl overflow-hidden shadow-2xs bg-white flex flex-col">
             <div className="bg-emerald-50/80 border-b border-slate-300 px-4 py-2 flex items-center justify-between">
-              <div className="font-bold text-xs text-slate-900 font-serif">
+              <div className="font-bold text-xs text-slate-900">
                 Positive Scoring Lookup
               </div>
               <span className="text-[10px] font-mono text-emerald-700 font-semibold px-2 py-0.5 bg-emerald-100/60 rounded">
@@ -407,7 +407,7 @@ export const LookupTableSection: React.FC = () => {
         {(activeTab === 'BOTH' || activeTab === 'NEGATIVE') && (
           <div className="border border-slate-300 rounded-xl overflow-hidden shadow-2xs bg-white flex flex-col">
             <div className="bg-rose-50/80 border-b border-slate-300 px-4 py-2 flex items-center justify-between">
-              <div className="font-bold text-xs text-slate-900 font-serif">
+              <div className="font-bold text-xs text-slate-900">
                 Negative Scoring Lookup
               </div>
               <span className="text-[10px] font-mono text-rose-700 font-semibold px-2 py-0.5 bg-rose-100/60 rounded">

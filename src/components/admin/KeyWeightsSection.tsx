@@ -366,10 +366,10 @@ export const KeyWeightsSection: React.FC = () => {
             <div className="p-1.5 bg-teal-50 text-teal-700 rounded-lg">
               <Layers className="w-4 h-4" />
             </div>
-            <h2 className="font-serif font-bold text-lg text-slate-900">
+            <h2 className="font-semibold text-lg text-slate-900">
               Kindlytics Hierarchy Table
             </h2>
-            <span className={`text-[11px] font-mono font-medium px-2 py-0.5 rounded-md border ${
+            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${
               isEditing
                 ? 'bg-amber-50 text-amber-800 border-amber-200'
                 : 'bg-teal-50 text-teal-800 border-teal-200'
@@ -438,16 +438,16 @@ export const KeyWeightsSection: React.FC = () => {
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="bg-slate-100 text-slate-900 border-b border-slate-300 font-semibold">
-              <th className="py-2.5 px-4 border-r border-slate-300 w-1/4 font-serif">
+              <th className="py-2.5 px-4 border-r border-slate-300 w-1/4">
                 Level 1: Key Characteristic (KC)
               </th>
-              <th className="py-2.5 px-4 border-r border-slate-300 w-1/3 font-serif">
+              <th className="py-2.5 px-4 border-r border-slate-300 w-1/3">
                 Level 2: Summary Characteristic (SC)
               </th>
-              <th className="py-2.5 px-4 border-r border-slate-300 w-1/3 font-serif">
+              <th className="py-2.5 px-4 border-r border-slate-300 w-1/3">
                 Level 3: Composite Behaviour (CB)
               </th>
-              <th className="py-2.5 px-4 text-right w-28 font-serif">
+              <th className="py-2.5 px-4 text-right w-28">
                 Weight
               </th>
             </tr>
@@ -485,7 +485,7 @@ export const KeyWeightsSection: React.FC = () => {
                                       type="text"
                                       value={kc.name}
                                       onChange={e => handleKcNameChange(kc.id, e.target.value)}
-                                      className="w-full font-serif font-bold text-xs bg-white border border-slate-300 rounded px-2 py-1 text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
+                                      className="w-full font-bold text-xs bg-white border border-slate-300 rounded px-2 py-1 text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
                                       placeholder={DEFAULT_KC_NAMES[kc.id] || "Strategic Alignment"}
                                       title="Key Characteristic Label"
                                     />
@@ -494,12 +494,12 @@ export const KeyWeightsSection: React.FC = () => {
                               ) : (
                                 <div className="space-y-1">
                                   <div className="flex items-center space-x-1.5">
-                                    <span className="font-mono font-bold text-xs bg-teal-100 text-teal-800 border border-teal-200 px-2 py-0.5 rounded">
+                                    <span className="font-bold text-xs bg-teal-100 text-teal-800 border border-teal-200 px-2 py-0.5 rounded">
                                       {kc.key}
                                     </span>
                                     <span className="text-slate-400 font-bold">=</span>
                                   </div>
-                                  <div className="font-serif font-bold text-sm text-slate-900">
+                                  <div className="font-bold text-sm text-slate-900">
                                     “{kc.name}”
                                   </div>
                                 </div>

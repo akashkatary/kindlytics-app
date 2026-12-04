@@ -1,93 +1,103 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { User, ShieldCheck, Mail, Briefcase, Award, LogOut, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, LogOut, CheckCircle2 } from 'lucide-react';
 
 export const UserProfile: React.FC = () => {
-  const { currentUser, assignments, assessments, logout } = useApp();
+  const { currentUser, assignments, logout } = useApp();
 
   if (!currentUser) return null;
 
   const userAssignments = assignments.filter(a => a.respondentUserId === currentUser.id);
   const selfAsg = userAssignments.find(a => a.respondentType === 'SELF');
   const peerAsgs = userAssignments.filter(a => a.respondentType === 'PEER');
+  const isAdmin = currentUser.systemRole === 'ADMIN';
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        {/* Banner */}
-        <div className="bg-gradient-to-r from-slate-900 to-slate-800 p-6 sm:p-8 text-white flex items-center space-x-5">
-          <div className="w-16 h-16 rounded-2xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center font-serif text-2xl font-bold text-teal-300">
-            {currentUser.firstName[0]}{currentUser.lastName[0]}
+    <div className="space-y-6 max-w-4xl">
+      <div>
+        <div className="text-[12px] font-semibold text-[#0F766E] uppercase tracking-wider mb-1">
+          Account Profile
+        </div>
+        <h1 className="text-[28px] font-semibold text-[#0B1324] tracking-tight leading-tight">
+          Profile & Preferences
+        </h1>
+        <p className="text-[14px] text-[#556070] mt-1">
+          Manage your participant profile, assigned leadership tracks, and account credentials.
+        </p>
+      </div>
+
+      <div className="bg-white border border-[#E3E6EB] rounded-[12px] p-6 sm:p-8 space-y-6">
+        {/* User Info Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E3E6EB]">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-[#0B1324] text-white font-bold text-xl flex items-center justify-center shrink-0">
+              {currentUser.firstName[0]}
+              {currentUser.lastName[0]}
+            </div>
+            <div>
+              <h2 className="text-[20px] font-semibold text-[#0B1324]">
+                {currentUser.firstName} {currentUser.lastName}
+              </h2>
+              <p className="text-[14px] text-[#556070]">{currentUser.email}</p>
+              <div className="flex items-center gap-2 mt-2">
+                <span className="pill-completed">
+                  {isAdmin ? 'Administrator' : 'Participant'}
+                </span>
+                <span className="pill-in-progress">
+                  Active
+                </span>
+              </div>
+            </div>
           </div>
-          <div>
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-white">
-              {currentUser.firstName} {currentUser.lastName}
-            </h2>
-            <p className="text-xs text-slate-300 mt-0.5">{currentUser.email}</p>
-            <div className="flex items-center space-x-2 mt-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-500/20 text-teal-300 border border-teal-400/30">
-                System Role: {currentUser.systemRole}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                Status: {currentUser.status}
-              </span>
+
+          <button
+            type="button"
+            onClick={logout}
+            className="btn-secondary h-[40px] text-[13px] text-red-600 hover:text-red-700"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Sign out</span>
+          </button>
+        </div>
+
+        {/* Diagnostic Track Status */}
+        <div className="space-y-3">
+          <h3 className="text-[16px] font-semibold text-[#0B1324]">
+            Contextual diagnostic tracks
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="p-4 rounded-lg bg-[#F5F6F8] border border-[#E3E6EB] space-y-1">
+              <div className="text-[13px] text-[#556070]">Self-assessment track</div>
+              <div className="font-semibold text-[#0B1324] text-[15px]">
+                {selfAsg ? (
+                  <span className="text-[#0F766E]">Active ({selfAsg.status === 'COMPLETED' ? 'Completed' : 'In progress'})</span>
+                ) : (
+                  <span className="text-[#7D8899]">None assigned</span>
+                )}
+              </div>
+              <p className="text-[12px] text-[#556070]">
+                150-statement executive behavioural diagnostic
+              </p>
+            </div>
+
+            <div className="p-4 rounded-lg bg-[#F5F6F8] border border-[#E3E6EB] space-y-1">
+              <div className="text-[13px] text-[#556070]">Peer feedback requests</div>
+              <div className="font-semibold text-[#0B1324] text-[15px]">
+                {peerAsgs.length} Peer evaluations assigned
+              </div>
+              <p className="text-[12px] text-[#556070]">
+                Multi-rater evaluations requested by colleagues
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Details Grid */}
-        <div className="p-6 sm:p-8 space-y-6 text-xs text-slate-700">
-          <div>
-            <h3 className="font-serif font-bold text-sm text-slate-900 uppercase tracking-wider mb-3">
-              Contextual Participation Status
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="text-slate-500 font-medium">Self Diagnostic Track</div>
-                <div className="font-semibold text-slate-900 text-sm">
-                  {selfAsg ? (
-                    <span className="text-teal-700">Active ({selfAsg.status})</span>
-                  ) : (
-                    <span className="text-slate-400">None assigned</span>
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Full 150-question Version 3 leadership diagnostic
-                </p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="text-slate-500 font-medium">Peer Feedback Requests</div>
-                <div className="font-semibold text-slate-900 text-sm">
-                  <span className="text-indigo-700">{peerAsgs.length} Peer Invitations</span>
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Third-party multi-rater contributions
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Privacy & Governance Note */}
-          <div className="p-4 rounded-xl bg-teal-50/70 border border-teal-200 flex items-start space-x-3 text-teal-900">
-            <ShieldCheck className="w-5 h-5 text-teal-700 mt-0.5 flex-shrink-0" />
-            <div className="space-y-0.5">
-              <div className="font-semibold">Confidentiality Standard:</div>
-              <p className="text-[11px] leading-relaxed">
-                All Kindlytics peer assessments are conducted under strict confidential multi-rater protocols. Responses are aggregated anonymously into dimensional indices. Individual answer sheets are never exposed to assessment subjects.
-              </p>
-            </div>
-          </div>
-
-          {/* Logout Action */}
-          <div className="pt-4 border-t border-slate-100 flex justify-end">
-            <button
-              onClick={logout}
-              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Log Out of Kindlytics</span>
-            </button>
+        {/* Confidentiality Standard */}
+        <div className="p-5 rounded-lg bg-[#E3F2EF] border border-[#0F766E]/20 flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-[#0F766E] shrink-0 mt-0.5" />
+          <div className="text-[13px] text-[#0B1324] leading-relaxed">
+            <span className="font-semibold block mb-0.5">Enterprise confidentiality standard</span>
+            All Kindlytics peer assessments are conducted under strict multi-rater protocols. Responses are aggregated anonymously into dimensional indices. Individual answer sheets are never exposed to assessment subjects.
           </div>
         </div>
       </div>

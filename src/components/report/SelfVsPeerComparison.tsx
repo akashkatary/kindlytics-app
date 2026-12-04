@@ -40,13 +40,13 @@ export const SelfVsPeerComparison: React.FC<SelfVsPeerComparisonProps> = ({ repo
           <ShieldAlert className="w-6 h-6" />
         </div>
         <div className="space-y-1 max-w-md mx-auto">
-          <h3 className="font-serif font-bold text-base text-slate-900">
+          <h3 className="font-semibold text-base text-slate-900">
             Peer Results Awaiting Multi-Rater Threshold
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed">
             Peer results will become available once sufficient feedback has been received.
           </p>
-          <p className="text-[11px] text-slate-600 font-mono pt-1">
+          <p className="text-[11px] text-slate-600 pt-1">
             ({completedPeerCount} of {minimumRequiredPeers} minimum completed peer assessments recorded)
           </p>
         </div>
@@ -82,7 +82,7 @@ export const SelfVsPeerComparison: React.FC<SelfVsPeerComparisonProps> = ({ repo
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h3 className="font-serif font-bold text-base text-slate-900">
+            <h3 className="font-semibold text-base text-slate-900">
               Key & Summary Characteristics Alignment
             </h3>
             <p className="text-xs text-slate-500">
@@ -121,10 +121,10 @@ export const SelfVsPeerComparison: React.FC<SelfVsPeerComparisonProps> = ({ repo
                       {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                     </button>
                     <div>
-                      <span className="text-xs font-mono font-medium text-slate-500 uppercase">
+                      <span className="text-xs font-medium text-slate-500 uppercase">
                         Key Characteristic
                       </span>
-                      <h4 className="font-serif font-bold text-sm sm:text-base text-slate-900">
+                      <h4 className="font-semibold text-sm sm:text-base text-slate-900">
                         {kc.name}
                       </h4>
                     </div>
@@ -132,9 +132,9 @@ export const SelfVsPeerComparison: React.FC<SelfVsPeerComparisonProps> = ({ repo
 
                   <div className="flex items-center space-x-6 self-end sm:self-center">
                     {/* Score Badges */}
-                    <div className="flex items-center space-x-3 font-mono text-sm">
+                    <div className="flex items-center space-x-3 text-sm">
                       <div className="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 font-bold">
-                        <span className="text-[10px] text-teal-600 block uppercase font-sans">Self</span>
+                        <span className="text-[10px] text-teal-600 block uppercase">Self</span>
                         {selfVal}
                       </div>
                       <div className="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold">
@@ -191,26 +191,26 @@ export const SelfVsPeerComparison: React.FC<SelfVsPeerComparisonProps> = ({ repo
                             {/* Horizontal dual visual bars */}
                             <div className="w-36 space-y-1">
                               <div className="flex items-center space-x-1.5">
-                                <span className="w-8 text-[10px] text-slate-400 font-mono">Self</span>
+                                <span className="w-8 text-[10px] text-slate-400">Self</span>
                                 <div className="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
                                   <div
                                     className="bg-teal-600 h-2 rounded-full"
                                     style={{ width: `${scSelf}%` }}
                                   />
                                 </div>
-                                <span className="font-mono font-bold text-slate-800 text-[11px] w-6 text-right">
+                                <span className="font-bold text-slate-800 text-[11px] w-6 text-right">
                                   {scSelf}
                                 </span>
                               </div>
                               <div className="flex items-center space-x-1.5">
-                                <span className="w-8 text-[10px] text-slate-400 font-mono">Peer</span>
+                                <span className="w-8 text-[10px] text-slate-400">Peer</span>
                                 <div className="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
                                   <div
                                     className="bg-indigo-600 h-2 rounded-full"
                                     style={{ width: `${scPeer}%` }}
                                   />
                                 </div>
-                                <span className="font-mono font-bold text-slate-800 text-[11px] w-6 text-right">
+                                <span className="font-bold text-slate-800 text-[11px] w-6 text-right">
                                   {scPeer}
                                 </span>
                               </div>
